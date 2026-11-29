@@ -38,20 +38,29 @@ Future<void> main() async {
 }
 
 class OmniDocApp extends StatelessWidget {
-  const OmniDocApp({super.key});
+  final IDocumentRepository? documentRepository;
+  final IChatRepository? chatRepository;
+  final IUploadRepository? uploadRepository;
+
+  const OmniDocApp({
+    super.key,
+    this.documentRepository,
+    this.chatRepository,
+    this.uploadRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<IDocumentRepository>(
-          create: (_) => DocumentRepository(),
+          create: (_) => documentRepository ?? DocumentRepository(),
         ),
         RepositoryProvider<IChatRepository>(
-          create: (_) => ChatRepository(),
+          create: (_) => chatRepository ?? ChatRepository(),
         ),
         RepositoryProvider<IUploadRepository>(
-          create: (_) => UploadRepository(),
+          create: (_) => uploadRepository ?? UploadRepository(),
         ),
       ],
       child: MultiBlocProvider(

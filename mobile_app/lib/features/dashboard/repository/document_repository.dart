@@ -62,6 +62,7 @@ class DocumentRepository implements IDocumentRepository {
           doc.status == 'Analyzed',
       duration: durationStr,
       isSelected: false,
+      cloudinaryUrl: doc.cloudinaryUrl,
     );
   }
 

@@ -63,7 +63,6 @@ class ImagePreviewer extends StatelessWidget {
 
     return Container(
       color: Colors.black,
-      constraints: const BoxConstraints(maxHeight: 500, minHeight: 280),
       child: InteractiveViewer(
         minScale: 0.8,
         maxScale: 4.0,

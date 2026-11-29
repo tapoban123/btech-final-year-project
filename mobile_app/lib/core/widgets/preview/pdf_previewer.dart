@@ -31,6 +31,20 @@ class _PdfPreviewerState extends State<PdfPreviewer> {
     _initPdf();
   }
 
+  @override
+  void didUpdateWidget(covariant PdfPreviewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filePath != oldWidget.filePath) {
+      _pdfController?.dispose();
+      _pdfController = null;
+      _isLoading = true;
+      _errorMessage = null;
+      _currentPage = 1;
+      _pageCount = 0;
+      _initPdf();
+    }
+  }
+
   Future<void> _initPdf() async {
     if (widget.filePath == null || !File(widget.filePath!).existsSync()) {
       if (mounted) {
@@ -125,7 +139,6 @@ class _PdfPreviewerState extends State<PdfPreviewer> {
     }
 
     return Container(
-      constraints: const BoxConstraints(maxHeight: 520, minHeight: 300),
       color: AppColors.surfaceContainerLowest,
       child: Stack(
         alignment: Alignment.bottomCenter,

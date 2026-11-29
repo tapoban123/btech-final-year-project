@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/preview/file_preview_modal.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../dashboard/repository/models/document_item.dart';
 import '../../blocs/upload_bloc.dart';
 import '../../blocs/upload_event.dart';
@@ -138,7 +138,7 @@ class _UploadScreenState extends State<UploadScreen> {
                                 .add(RemoveUploadItem(itemId));
                           },
                           onPreviewItem: (item) {
-                            FilePreviewModal.show(
+                            FilePreviewScreen.push(
                               context,
                               title: item.title,
                               type: item.type,

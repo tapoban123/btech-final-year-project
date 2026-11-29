@@ -67,7 +67,7 @@ void main() {
       expect(result.documents.first.documentId, 'doc_list_1');
     });
 
-    test('falls back to default documents on DioException', () async {
+    test('falls back to empty documents list on DioException without dummy data', () async {
       when(() => mockDio.get(ApiConstants.documents)).thenThrow(
         DioException(
           requestOptions: RequestOptions(path: ApiConstants.documents),
@@ -77,19 +77,17 @@ void main() {
 
       final result = await apiClient.getDocuments();
 
-      expect(result.documents, isNotEmpty);
-      expect(result.documents.first.filename,
-          'Q3_Financial_Analysis_Report.pdf');
+      expect(result.documents, isEmpty);
     });
   });
 
   group('DocumentApiClient getDashboardMetrics Tests', () {
-    test('returns DashboardMetricsModel with prototype counts', () async {
+    test('returns DashboardMetricsModel with clean initial metrics', () async {
       final metrics = await apiClient.getDashboardMetrics();
 
-      expect(metrics.synthesizedDocsCount, 24);
-      expect(metrics.audioNotesHours, 4.8);
-      expect(metrics.confidencePercentage, 99.4);
+      expect(metrics.synthesizedDocsCount, 0);
+      expect(metrics.audioNotesHours, 0.0);
+      expect(metrics.confidencePercentage, 0.0);
     });
   });
 
