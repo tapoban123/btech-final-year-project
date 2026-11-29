@@ -1,6 +1,28 @@
+from datetime import datetime
+from typing import TypedDict
+
 from pydantic import BaseModel, Field
 
-from models.document import DocumentMetadata
+
+class ChatSessionState(TypedDict, total=False):
+    id: str
+    user_id: str
+    title: str
+    created_at: datetime
+    documents: list[dict[str, str]]
+
+
+class DocumentChatRequest(BaseModel):
+    document_ids: list[str] = Field(min_length=1, max_length=100)
+    query: str = Field(min_length=2, max_length=4000)
+    session_id: str | None = None
+
+
+class DocumentChatResponse(BaseModel):
+    session_id: str
+    thread_id: str
+    answer: str
+    sources: list["QueryCitation"]
 
 
 class DocumentQueryRequest(BaseModel):
@@ -12,23 +34,14 @@ class QueryCitation(BaseModel):
     document_name: str
     page: int
     snippet: str | None = None
-    cloudinary_url: str | None = None
-    mime_type: str | None = None
+    url: str | None = None
 
 
 class DocumentQueryResponse(BaseModel):
     answer: str
-    sources: list[QueryCitation] = Field(default_factory=list)
-    documents: list[DocumentMetadata] = Field(
-        default_factory=list,
-        description="Matched documents with full metadata from storage",
-    )
+    sources: list[QueryCitation]
 
 
 class MultiDocumentQueryResponse(BaseModel):
     answer: str
-    sources: list[QueryCitation] = Field(default_factory=list)
-    documents: list[DocumentMetadata] = Field(
-        default_factory=list,
-        description="Matched documents with full metadata from storage",
-    )
+    sources: list[QueryCitation]

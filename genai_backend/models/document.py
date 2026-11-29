@@ -52,8 +52,6 @@ class DocumentMetadata(BaseModel):
     size_bytes: int
     status: str
     created_at: datetime
-    cloudinary_url: str | None = None
-    mime_type: str | None = None
 
 
 class DocumentsResponse(BaseModel):
@@ -68,7 +66,6 @@ class DocumentSearchResult(BaseModel):
     document_id: str
     filename: str
     cloudinary_url: str | None = None
-    score: float | None = None
 
 
 class DocumentSearchResponse(BaseModel):

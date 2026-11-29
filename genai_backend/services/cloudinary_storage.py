@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import os
 from pathlib import Path
 from typing import Any
@@ -34,7 +33,7 @@ class CloudinaryStorage:
 
     def upload(
         self,
-        file_data: bytes | io.BytesIO | Path | str,
+        file_path: Path,
         *,
         public_id: str,
         content_type: str,
@@ -42,41 +41,14 @@ class CloudinaryStorage:
         tags: list[str] | None = None,
     ) -> dict[str, Any]:
         self._configure()
-        upload_kwargs: dict[str, Any] = {
-            "public_id": public_id,
-            "context": context or {},
-            "tags": tags or [],
-            "overwrite": False,
-            "invalidate": True,
-        }
-        if content_type == "application/pdf":
-            upload_kwargs["resource_type"] = "image"
-            upload_kwargs["format"] = "pdf"
-        elif content_type.startswith("image/"):
-            upload_kwargs["resource_type"] = "image"
-        else:
-            upload_kwargs["resource_type"] = "raw"
+        resource_type = "image" if content_type.startswith("image/") else "raw"
+        return cloudinary.uploader.upload(
+            str(file_path), public_id=public_id, resource_type=resource_type,
+            context=context or {}, tags=tags or [],
+            overwrite=False, invalidate=True,
+        )
 
-        if isinstance(file_data, bytes):
-            upload_source = io.BytesIO(file_data)
-        elif isinstance(file_data, (Path, str)):
-            upload_source = str(file_data)
-        else:
-            upload_source = file_data
-        return cloudinary.uploader.upload(upload_source, **upload_kwargs)
-
-    def delete(
-        self,
-        *,
-        public_id: str,
-        content_type: str = "",
-        resource_type: str | None = None,
-    ) -> None:
+    def delete(self, *, public_id: str, content_type: str) -> None:
         self._configure()
-        if not resource_type:
-            resource_type = (
-                "image"
-                if (content_type.startswith("image/") or content_type == "application/pdf")
-                else "raw"
-            )
+        resource_type = "image" if content_type.startswith("image/") else "raw"
         cloudinary.uploader.destroy(public_id, resource_type=resource_type, invalidate=True)

@@ -2,6 +2,8 @@
 HOST=0.0.0.0
 PORT=8000
 
+# Local PDF storage
+UPLOAD_DIR=./storage/uploads
 MAX_PDF_SIZE_MB=25
 MAX_IMAGE_SIZE_MB=10
 
@@ -11,6 +13,8 @@ DUMMY_USER_ID=local-test-user
 # Supabase document metadata (server-side key only)
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
+# Supabase PostgreSQL connection string used by LangGraph checkpoints
+SUPABASE_DB_URL=
 
 # Cloudinary (use CLOUDINARY_URL instead if preferred)
 CLOUDINARY_CLOUD_NAME=
@@ -32,3 +36,10 @@ PINECONE_INDEX_NAME=pdf-rag
 PINECONE_CLOUD=aws
 PINECONE_REGION=us-east-1
 PINECONE_EMBEDDING_MODEL=multilingual-e5-large
+
+# Corrective RAG web fallback
+TAVILY_API_KEY=
+TAVILY_SEARCH_DEPTH=basic
+TAVILY_MAX_RESULTS=5
+RAG_MIN_RELEVANT_CHUNKS=1
+RAG_RELEVANCE_SCORE_THRESHOLD=0.45
