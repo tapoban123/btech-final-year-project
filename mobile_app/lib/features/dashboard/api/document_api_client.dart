@@ -36,11 +36,11 @@ class DocumentApiClient {
           return DocumentsResponseModel(documents: list);
         }
       }
+      return const DocumentsResponseModel(documents: []);
     } catch (_) {
-      // Basic single-level fallback for offline / test environments
-      return _defaultDocumentsResponse;
+      // In offline or error conditions, return empty documents without dummy data
+      return const DocumentsResponseModel(documents: []);
     }
-    return _defaultDocumentsResponse;
   }
 
   Future<DashboardMetricsModel> getDashboardMetrics() async {
@@ -48,9 +48,9 @@ class DocumentApiClient {
       await Future.delayed(networkDelay);
     }
     return const DashboardMetricsModel(
-      synthesizedDocsCount: 24,
-      audioNotesHours: 4.8,
-      confidencePercentage: 99.4,
+      synthesizedDocsCount: 0,
+      audioNotesHours: 0.0,
+      confidencePercentage: 0.0,
     );
   }
 
@@ -81,47 +81,4 @@ class DocumentApiClient {
       documents: [],
     );
   }
-
-  static const DocumentsResponseModel _defaultDocumentsResponse =
-      DocumentsResponseModel(
-    documents: [
-      DocumentMetadataModel(
-        documentId: 'doc_1',
-        filename: 'Q3_Financial_Analysis_Report.pdf',
-        sizeBytes: 4404019,
-        status: 'Parsed',
-        createdAt: '2026-10-14T00:00:00.000Z',
-      ),
-      DocumentMetadataModel(
-        documentId: 'doc_2',
-        filename: 'Executive_Strategy_Whiteboard.png',
-        sizeBytes: 1887436,
-        status: 'OCR Ready',
-        createdAt: '2026-10-12T00:00:00.000Z',
-        mimeType: 'image/png',
-      ),
-      DocumentMetadataModel(
-        documentId: 'doc_3',
-        filename: 'Board_Meeting_Memo_Dictation.wav',
-        sizeBytes: 5242880,
-        status: 'Voice Transcribed',
-        createdAt: '2026-10-10T00:00:00.000Z',
-        mimeType: 'audio/wav',
-      ),
-      DocumentMetadataModel(
-        documentId: 'doc_4',
-        filename: 'Supply_Chain_Risk_Audit_v2.pdf',
-        sizeBytes: 8912896,
-        status: 'Structured Table',
-        createdAt: '2026-10-08T00:00:00.000Z',
-      ),
-      DocumentMetadataModel(
-        documentId: 'doc_5',
-        filename: 'NDA_Master_Partner_Final.docx',
-        sizeBytes: 634880,
-        status: 'Analyzed',
-        createdAt: '2026-09-29T00:00:00.000Z',
-      ),
-    ],
-  );
 }

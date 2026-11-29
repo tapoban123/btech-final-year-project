@@ -60,4 +60,13 @@ class AppFormatters {
   static String formatFileSizeInMb(double megabytes) {
     return '${NumberFormat('0.#').format(megabytes)} MB';
   }
+
+  /// Formats raw bytes into a human-readable size string (e.g. 500 B, 1.2 KB, 3.4 MB).
+  static String formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${NumberFormat('0.#').format(bytes / 1024)} KB';
+    }
+    return '${NumberFormat('0.#').format(bytes / (1024 * 1024))} MB';
+  }
 }

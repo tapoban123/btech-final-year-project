@@ -38,5 +38,47 @@ void main() {
       expect(find.text('Quarterly_Report.pdf'), findsOneWidget);
       expect(find.text('PDF file path not found'), findsOneWidget);
     });
+
+    testWidgets('updates when filePath changes via didUpdateWidget',
+        (tester) async {
+      String? currentPath;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return MaterialApp(
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    PdfPreviewer(
+                      filePath: currentPath,
+                      title: 'DynamicDoc.pdf',
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          currentPath = '/still/invalid/new_path.pdf';
+                        });
+                      },
+                      child: const Text('Change Path'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('PDF file path not found'), findsOneWidget);
+
+      // Trigger didUpdateWidget by updating the path
+      await tester.tap(find.text('Change Path'));
+      await tester.pump();
+
+      // State was reset and re-evaluated properly
+      expect(find.text('DynamicDoc.pdf'), findsOneWidget);
+      expect(find.text('PDF file path not found'), findsOneWidget);
+    });
   });
 }

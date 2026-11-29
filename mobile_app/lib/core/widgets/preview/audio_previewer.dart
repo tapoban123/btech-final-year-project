@@ -70,6 +70,20 @@ class _AudioPreviewerState extends State<AudioPreviewer> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant AudioPreviewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filePath != oldWidget.filePath) {
+      if (_isPlaying) {
+        _player?.pause();
+      }
+      setState(() {
+        _position = Duration.zero;
+        _isPlaying = false;
+      });
+    }
+  }
+
   void _initPlayerListeners() {
     if (_player == null) return;
     try {

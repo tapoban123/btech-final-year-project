@@ -1,13 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:mobile_app/features/chat/view/screens/chat_screen.dart';
+import 'package:mobile_app/features/dashboard/repository/document_repository.dart';
+import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
 import 'package:mobile_app/features/upload/view/screens/upload_screen.dart';
 import 'package:mobile_app/main.dart';
 
+class MockDocumentRepository extends Mock implements IDocumentRepository {}
+
 void main() {
+  late MockDocumentRepository mockDocRepo;
+
+  final testDocuments = [
+    const DocumentItem(
+      id: 'doc_1',
+      title: 'Q3_Financial_Analysis_Report.pdf',
+      type: DocumentType.pdf,
+      fileSize: '4.2 MB',
+      date: 'Oct 14',
+      statusTag: 'Parsed',
+      isStatusHighlighted: true,
+      isSelected: false,
+    ),
+    const DocumentItem(
+      id: 'doc_2',
+      title: 'Executive_Strategy_Whiteboard.png',
+      type: DocumentType.image,
+      fileSize: '1.8 MB',
+      date: 'Oct 12',
+      statusTag: 'OCR Ready',
+      isStatusHighlighted: false,
+      isSelected: false,
+    ),
+    const DocumentItem(
+      id: 'doc_3',
+      title: 'Board_Meeting_Memo_Dictation.wav',
+      type: DocumentType.audio,
+      fileSize: '14:25 min',
+      date: 'Oct 10',
+      statusTag: 'Voice Transcribed',
+      isStatusHighlighted: true,
+      duration: '14:25 min',
+      isSelected: false,
+    ),
+  ];
+
+  setUp(() {
+    mockDocRepo = MockDocumentRepository();
+    when(() => mockDocRepo.getDocuments())
+        .thenAnswer((_) async => testDocuments);
+    when(() => mockDocRepo.getMetrics()).thenAnswer(
+      (_) async => const DashboardMetrics(
+        synthesizedDocsCount: 3,
+        audioNotesHours: 1.5,
+        confidencePercentage: 99.0,
+      ),
+    );
+  });
+
+  Widget buildTestApp() => OmniDocApp(documentRepository: mockDocRepo);
+
   testWidgets('Dashboard loads and displays OmniDoc header and library',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -39,7 +95,7 @@ void main() {
   testWidgets(
       'Tapping Select toggles selection mode and overlays bottom nav with batch actions',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -76,13 +132,10 @@ void main() {
     expect(find.text('selected'), findsNothing);
   });
 
-
-
-
   testWidgets(
       'Tapping floating upload button navigates to Upload & Voice Ingestion screen',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -104,8 +157,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Voice Note'), findsOneWidget);
     expect(find.text('Tap mic to speak'), findsOneWidget);
-    expect(find.byKey(const Key('voice_recorder_delete_button')), findsOneWidget);
-    expect(find.byKey(const Key('voice_recorder_record_button')), findsOneWidget);
+    expect(
+        find.byKey(const Key('voice_recorder_delete_button')), findsOneWidget);
+    expect(
+        find.byKey(const Key('voice_recorder_record_button')), findsOneWidget);
     expect(find.byKey(const Key('voice_recorder_done_button')), findsOneWidget);
     expect(find.text('Save & Ingest'), findsNothing);
 
@@ -118,7 +173,7 @@ void main() {
 
   testWidgets('Tapping Chat tab navigates to OmniDoc RAG ChatScreen',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -174,7 +229,7 @@ void main() {
   testWidgets(
       'Tapping Search tab switches to Semantic Search view via IndexedStack',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -209,7 +264,7 @@ void main() {
   testWidgets(
       'Selection states of search screen and dashboard screen are independent and do not interfere',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 

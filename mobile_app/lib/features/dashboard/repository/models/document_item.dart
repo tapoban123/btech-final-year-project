@@ -24,6 +24,8 @@ class DocumentItem extends Equatable {
   final bool isStatusHighlighted;
   final String? duration;
   final bool isSelected;
+  final String? cloudinaryUrl;
+  final String? filePath;
 
   const DocumentItem({
     required this.id,
@@ -35,6 +37,8 @@ class DocumentItem extends Equatable {
     this.isStatusHighlighted = false,
     this.duration,
     this.isSelected = false,
+    this.cloudinaryUrl,
+    this.filePath,
   });
 
   DocumentItem copyWith({
@@ -47,6 +51,8 @@ class DocumentItem extends Equatable {
     bool? isStatusHighlighted,
     String? duration,
     bool? isSelected,
+    String? cloudinaryUrl,
+    String? filePath,
   }) {
     return DocumentItem(
       id: id ?? this.id,
@@ -58,6 +64,8 @@ class DocumentItem extends Equatable {
       isStatusHighlighted: isStatusHighlighted ?? this.isStatusHighlighted,
       duration: duration ?? this.duration,
       isSelected: isSelected ?? this.isSelected,
+      cloudinaryUrl: cloudinaryUrl ?? this.cloudinaryUrl,
+      filePath: filePath ?? this.filePath,
     );
   }
 
@@ -72,6 +80,8 @@ class DocumentItem extends Equatable {
         isStatusHighlighted,
         duration,
         isSelected,
+        cloudinaryUrl,
+        filePath,
       ];
 }
 
