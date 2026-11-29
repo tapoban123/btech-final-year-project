@@ -1,29 +1,36 @@
 from dotenv import load_dotenv
-from contextlib import asynccontextmanager
-from pathlib import Path
 
-# Resolve the environment file relative to this module instead of the current
-# shell directory. This also works with `uvicorn --app-dir genai_backend`.
-load_dotenv(Path(__file__).resolve().parent / ".env")
+load_dotenv()
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.documents import router as documents_router
 
+app = FastAPI(
+    title="OmniDoc AI Backend",
+    version="1.0.0",
+    docs_url="/docs",
+    openapi_url="/openapi.json",
+)
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    # Chat threads/checkpointing are temporarily disabled because that
-    # section is incomplete. The document query endpoint does not require it.
-    yield
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-
-app = FastAPI(lifespan=lifespan)
 app.include_router(documents_router, prefix="/api/v1")
-# Temporarily disabled until chat-thread persistence is complete:
-# app.include_router(chat_sessions_router, prefix="/api/v1")
 
 
 @app.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "OmniDoc AI API is running"}
+
+
+@app.get("/health", tags=["system"])
+@app.get("/api/v1/health", tags=["system"])
+async def health_check():
+    return {"status": "ok", "service": "omnidoc-ai-backend"}
