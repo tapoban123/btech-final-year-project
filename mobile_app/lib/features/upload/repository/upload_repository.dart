@@ -1,3 +1,4 @@
+import '../../../core/utils/app_formatters.dart';
 import '../../dashboard/repository/models/document_item.dart';
 import '../api/upload_api_client.dart';
 import '../models/upload_response_model.dart';
@@ -11,6 +12,7 @@ abstract class IUploadRepository {
     String? filePath,
     int? fileSize,
   });
+  Future<List<UploadItem>> uploadBatch(List<UploadItem> items);
   Future<UploadItem> saveVoiceMemo(int durationSeconds);
 }
 
@@ -43,6 +45,27 @@ class UploadRepository implements IUploadRepository {
   }
 
   @override
+  Future<List<UploadItem>> uploadBatch(List<UploadItem> items) async {
+    final entries = items.map((item) => (
+      filename: item.title,
+      filePath: item.filePath,
+      fileType: item.type.name,
+    )).toList();
+
+    final results = await _apiClient.uploadFiles(entries);
+    final resultMap = {for (final r in results) r.filename: r};
+
+    return items.map((item) {
+      final res = resultMap[item.title];
+      if (res != null) {
+        final mapped = _mapUploadResponseToUploadItem(res);
+        return mapped.copyWith(filePath: item.filePath, fileSize: item.fileSize);
+      }
+      return item.copyWith(status: UploadProcessingStatus.completed);
+    }).toList();
+  }
+
+  @override
   Future<UploadItem> saveVoiceMemo(int durationSeconds) async {
     final memo = await _apiClient.saveVoiceMemo(durationSeconds);
     return UploadItem(
@@ -55,14 +78,18 @@ class UploadRepository implements IUploadRepository {
   }
 
   UploadItem _mapUploadResponseToUploadItem(DocumentUploadResponseModel model) {
+    final sizeDesc = model.sizeBytes > 0
+        ? AppFormatters.formatBytes(model.sizeBytes)
+        : model.message;
     return UploadItem(
       id: model.resolvedId.isNotEmpty
           ? model.resolvedId
           : 'up_${DateTime.now().millisecondsSinceEpoch}',
       title: model.filename,
       type: _inferDocType(model.filename, model.contentType),
-      stageDescription: model.message,
+      stageDescription: sizeDesc,
       status: _mapStatus(model.status),
+      fileSize: model.sizeBytes > 0 ? model.sizeBytes : null,
     );
   }
 
@@ -90,6 +117,7 @@ class UploadRepository implements IUploadRepository {
   UploadProcessingStatus _mapStatus(String statusStr) {
     switch (statusStr.toLowerCase()) {
       case 'completed':
+      case 'uploaded':
         return UploadProcessingStatus.completed;
       case 'failed':
         return UploadProcessingStatus.failed;

@@ -57,7 +57,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     Emitter<UploadState> emit,
   ) {
     final sizeDesc = event.fileSize != null
-        ? AppFormatters.formatFileSizeInMb(event.fileSize! / 1048576)
+        ? AppFormatters.formatBytes(event.fileSize!)
         : '';
     final stagedItem = UploadItem(
       id: 'staged_${event.filename}_${DateTime.now().microsecondsSinceEpoch}',
@@ -82,7 +82,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     if (event.files.isEmpty) return;
     final stagedItems = event.files.map((file) {
       final sizeDesc = file.fileSize != null
-          ? AppFormatters.formatFileSizeInMb(file.fileSize! / 1048576)
+          ? AppFormatters.formatBytes(file.fileSize!)
           : '';
       return UploadItem(
         id: 'staged_${file.filename}_${DateTime.now().microsecondsSinceEpoch}',
@@ -126,6 +126,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     emit(state.copyWith(
       isUploading: true,
       status: UploadScreenStatus.loading,
+      hasUploadedFiles: false,
       recentUploads: state.recentUploads.map((item) {
         if (item.status != UploadProcessingStatus.completed) {
           return item.copyWith(
@@ -137,7 +138,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     ));
 
     try {
-      // Execute all uploads in parallel
+      // Execute all uploads in parallel via the repository
       final uploadFutures = itemsToUpload.map((item) async {
         return await _repository.uploadFile(
           item.title,
@@ -154,17 +155,23 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         final result = resultMap[item.title];
         if (result != null) {
           return result.copyWith(
-            status: UploadProcessingStatus.completed,
+            status: result.status,
             stageDescription: item.stageDescription,
           );
         }
         return item;
       }).toList();
 
+      final completedCount = updatedList
+          .where((i) => i.status == UploadProcessingStatus.completed)
+          .length;
+
       emit(state.copyWith(
         isUploading: false,
         status: UploadScreenStatus.success,
         recentUploads: updatedList,
+        hasUploadedFiles: completedCount > 0,
+        uploadedCount: completedCount,
       ));
     } catch (e) {
       emit(state.copyWith(

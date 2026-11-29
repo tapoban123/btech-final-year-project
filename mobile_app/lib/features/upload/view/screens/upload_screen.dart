@@ -44,17 +44,18 @@ class _UploadScreenState extends State<UploadScreen> {
               curr.errorMessage != null &&
               prev.errorMessage != curr.errorMessage),
       listener: (context, state) {
-        if (state.status == UploadScreenStatus.success) {
+        if (state.status == UploadScreenStatus.success &&
+            state.hasUploadedFiles) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${state.recentUploads.length} files uploaded successfully',
+                '${state.uploadedCount} ${state.uploadedCount == 1 ? 'file' : 'files'} uploaded successfully',
               ),
               duration: const Duration(seconds: 2),
             ),
           );
           if (Navigator.canPop(context)) {
-            Navigator.pop(context);
+            Navigator.pop(context, true);
           }
         } else if (state.status == UploadScreenStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -67,15 +68,17 @@ class _UploadScreenState extends State<UploadScreen> {
         }
       },
       builder: (context, state) {
-        return Scaffold(
-          backgroundColor: AppColors.surfaceContainerLowest,
-          appBar: UploadHeader(
-            onBackTap: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-          ),
+        return PopScope(
+          canPop: true,
+          child: Scaffold(
+            backgroundColor: AppColors.surfaceContainerLowest,
+            appBar: UploadHeader(
+              onBackTap: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context, false);
+                }
+              },
+            ),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -239,10 +242,11 @@ class _UploadScreenState extends State<UploadScreen> {
               ),
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 
   Future<void> _handleFileUpload(BuildContext context) async {
     final option = await showModalBottomSheet<_PickerOption>(

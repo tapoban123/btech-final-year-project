@@ -70,6 +70,66 @@ void main() {
           )).called(1);
     });
 
+    test('uploadFiles posts multiple files in single FormData batch and returns results',
+        () async {
+      when(() => mockDio.post(
+            ApiConstants.uploadDocuments,
+            data: any(named: 'data'),
+          )).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: ApiConstants.uploadDocuments),
+          statusCode: 201,
+          data: {
+            'total_files': 2,
+            'successful': 2,
+            'failed': 0,
+            'results': [
+              {
+                'document_id': 'doc_batch_1',
+                'filename': 'Batch1.pdf',
+                'content_type': 'application/pdf',
+                'size_bytes': 1024,
+                'status': 'completed',
+                'message': 'Indexed successfully',
+              },
+              {
+                'document_id': 'doc_batch_2',
+                'filename': 'Batch2.pdf',
+                'content_type': 'application/pdf',
+                'size_bytes': 2048,
+                'status': 'completed',
+                'message': 'Indexed successfully',
+              },
+            ],
+          },
+        ),
+      );
+
+      final results = await apiClient.uploadFiles([
+        (
+          filename: 'Batch1.pdf',
+          filePath: 'test/core/network/dio_client_test.dart',
+          fileType: 'application/pdf',
+        ),
+        (
+          filename: 'Batch2.pdf',
+          filePath: 'test/core/network/dio_client_test.dart',
+          fileType: 'application/pdf',
+        ),
+      ]);
+
+      expect(results.length, 2);
+      expect(results[0].documentId, 'doc_batch_1');
+      expect(results[0].filename, 'Batch1.pdf');
+      expect(results[1].documentId, 'doc_batch_2');
+      expect(results[1].filename, 'Batch2.pdf');
+
+      verify(() => mockDio.post(
+            ApiConstants.uploadDocuments,
+            data: any(named: 'data'),
+          )).called(1);
+    });
+
     test('rethrows DioException when file upload fails', () async {
       when(() => mockDio.post(
             ApiConstants.uploadDocuments,

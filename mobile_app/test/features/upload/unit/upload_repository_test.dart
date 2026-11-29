@@ -74,6 +74,52 @@ void main() {
       expect(item.type, DocumentType.pdf);
     });
 
+    test('uploadBatch sends multiple files and maps DocumentUploadResponseModel list',
+        () async {
+      when(() => mockApiClient.uploadFiles(any())).thenAnswer(
+        (_) async => const [
+          DocumentUploadResponseModel(
+            documentId: 'up_batch_1',
+            filename: 'Doc1.pdf',
+            contentType: 'application/pdf',
+            message: 'Uploaded',
+            status: 'completed',
+          ),
+          DocumentUploadResponseModel(
+            documentId: 'up_batch_2',
+            filename: 'Doc2.pdf',
+            contentType: 'application/pdf',
+            message: 'Uploaded',
+            status: 'uploaded',
+          ),
+        ],
+      );
+
+      final items = await repository.uploadBatch([
+        const UploadItem(
+          id: 'temp_1',
+          title: 'Doc1.pdf',
+          type: DocumentType.pdf,
+          stageDescription: 'Ready',
+          filePath: '/path/doc1.pdf',
+        ),
+        const UploadItem(
+          id: 'temp_2',
+          title: 'Doc2.pdf',
+          type: DocumentType.pdf,
+          stageDescription: 'Ready',
+          filePath: '/path/doc2.pdf',
+        ),
+      ]);
+
+      expect(items.length, 2);
+      expect(items[0].id, 'up_batch_1');
+      expect(items[0].status, UploadProcessingStatus.completed);
+      expect(items[1].id, 'up_batch_2');
+      expect(items[1].status, UploadProcessingStatus.completed);
+      verify(() => mockApiClient.uploadFiles(any())).called(1);
+    });
+
     test('saveVoiceMemo sends duration and returns created memo UploadItem',
         () async {
       when(() => mockApiClient.saveVoiceMemo(120)).thenAnswer(

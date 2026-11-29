@@ -42,11 +42,16 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
           ),
           floatingActionButton: !state.isSelectionMode
               ? DashboardFab(
-                  onPressed: () {
-                    Navigator.push(
+                  onPressed: () async {
+                    final hasUploaded = await Navigator.push<bool>(
                       context,
                       MaterialPageRoute(builder: (_) => const UploadScreen()),
                     );
+                    if (hasUploaded == true && context.mounted) {
+                      context
+                          .read<DashboardBloc>()
+                          .add(const LoadDashboardData());
+                    }
                   },
                 )
               : null,

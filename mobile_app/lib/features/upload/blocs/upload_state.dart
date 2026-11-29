@@ -14,6 +14,8 @@ class UploadState extends Equatable {
   final double currentAmplitude;
   final String speechDetectionMessage;
   final String? errorMessage;
+  final bool hasUploadedFiles;
+  final int uploadedCount;
 
   const UploadState({
     this.status = UploadScreenStatus.initial,
@@ -25,6 +27,8 @@ class UploadState extends Equatable {
     this.currentAmplitude = 0.0,
     this.speechDetectionMessage = 'Listening...',
     this.errorMessage,
+    this.hasUploadedFiles = false,
+    this.uploadedCount = 0,
   });
 
   bool get isRecorderOpen => isRecordingCardVisible || isRecording;
@@ -48,6 +52,8 @@ class UploadState extends Equatable {
     double? currentAmplitude,
     String? speechDetectionMessage,
     String? errorMessage,
+    bool? hasUploadedFiles,
+    int? uploadedCount,
   }) {
     return UploadState(
       status: status ?? this.status,
@@ -62,6 +68,8 @@ class UploadState extends Equatable {
       speechDetectionMessage:
           speechDetectionMessage ?? this.speechDetectionMessage,
       errorMessage: errorMessage,
+      hasUploadedFiles: hasUploadedFiles ?? this.hasUploadedFiles,
+      uploadedCount: uploadedCount ?? this.uploadedCount,
     );
   }
 
@@ -76,5 +84,7 @@ class UploadState extends Equatable {
         currentAmplitude,
         speechDetectionMessage,
         errorMessage,
+        hasUploadedFiles,
+        uploadedCount,
       ];
 }

@@ -47,7 +47,7 @@ void main() {
 
       expect(find.text('Upload Files'), findsOneWidget);
       expect(find.text('PDF, TXT, JPG, PNG'), findsOneWidget);
-      expect(find.text('Drag or browse'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
 
       expect(find.text('Record Voice Note'), findsOneWidget);
       expect(find.text('Dictate memos directly'), findsOneWidget);
