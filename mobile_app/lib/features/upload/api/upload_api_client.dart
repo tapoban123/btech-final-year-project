@@ -23,44 +23,81 @@ class UploadApiClient {
     return [];
   }
 
+  /// Uploads a batch of files in a single multipart request to [ApiConstants.uploadDocuments].
+  Future<List<DocumentUploadResponseModel>> uploadFiles(
+    List<({String filename, String? filePath, String fileType})> files,
+  ) async {
+    if (networkDelay > Duration.zero) {
+      await Future.delayed(networkDelay);
+    }
+
+    final validFiles = files
+        .where((f) => f.filePath != null && f.filePath!.isNotEmpty)
+        .toList();
+
+    // If no valid file paths provided (e.g. offline mock or virtual files), return fallback processing models
+    if (validFiles.isEmpty) {
+      return files
+          .map((f) => DocumentUploadResponseModel(
+                id: 'up_${DateTime.now().millisecondsSinceEpoch}',
+                filename: f.filename,
+                contentType: f.fileType,
+                status: 'processing',
+                message: 'Processing file',
+              ))
+          .toList();
+    }
+
+    try {
+      final multipartFiles = <MultipartFile>[];
+      for (final f in validFiles) {
+        multipartFiles.add(
+          await MultipartFile.fromFile(
+            f.filePath!,
+            filename: f.filename,
+          ),
+        );
+      }
+
+      final formData = FormData.fromMap({
+        'files': multipartFiles,
+      });
+
+      final response = await _dio.post(
+        ApiConstants.uploadDocuments,
+        data: formData,
+      );
+
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.data != null) {
+        final batch = DocumentBatchUploadResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+        return batch.results;
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          error: 'Unexpected upload response status: ${response.statusCode}',
+        );
+      }
+    } on DioException {
+      rethrow;
+    }
+  }
+
+  /// Uploads a single file to [ApiConstants.uploadDocuments].
   Future<DocumentUploadResponseModel> uploadFile(
     String filename,
     String fileType, {
     String? filePath,
   }) async {
-    if (networkDelay > Duration.zero) {
-      await Future.delayed(networkDelay);
+    final results = await uploadFiles([
+      (filename: filename, filePath: filePath, fileType: fileType),
+    ]);
+    if (results.isNotEmpty) {
+      return results.first;
     }
-
-    if (filePath != null && filePath.isNotEmpty) {
-      try {
-        final formData = FormData.fromMap({
-          'files': [
-            await MultipartFile.fromFile(
-              filePath,
-              filename: filename,
-            ),
-          ],
-        });
-
-        final response = await _dio.post(
-          ApiConstants.uploadDocuments,
-          data: formData,
-        );
-
-        if (response.statusCode == 201 && response.data != null) {
-          final batch = DocumentBatchUploadResponseModel.fromJson(
-            response.data as Map<String, dynamic>,
-          );
-          if (batch.results.isNotEmpty) {
-            return batch.results.first;
-          }
-        }
-      } on DioException {
-        rethrow;
-      }
-    }
-
     return DocumentUploadResponseModel(
       id: 'up_${DateTime.now().millisecondsSinceEpoch}',
       filename: filename,

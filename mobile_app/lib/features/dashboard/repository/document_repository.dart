@@ -45,9 +45,9 @@ class DocumentRepository implements IDocumentRepository {
 
     final fileSizeStr = isAudio
         ? (durationStr ?? '')
-        : (filename.toLowerCase().endsWith('.docx')
-            ? '${AppFormatters.formatNumber((doc.sizeBytes / 1024).round())} KB'
-            : AppFormatters.formatFileSizeInMb(doc.sizeBytes / (1024 * 1024)));
+        : (doc.sizeBytes > 0
+            ? AppFormatters.formatBytes(doc.sizeBytes)
+            : '0 B');
 
     return DocumentItem(
       id: doc.resolvedId,
