@@ -8,11 +8,16 @@ import 'package:mobile_app/features/upload/blocs/upload_state.dart';
 import 'package:mobile_app/features/upload/repository/models/upload_item.dart';
 import 'package:mobile_app/features/upload/repository/upload_repository.dart';
 
+import 'dart:io';
 import 'package:mobile_app/features/upload/services/audio_recording_service.dart';
+import 'package:mobile_app/features/upload/services/whisper_transcription_service.dart';
 
 class MockUploadRepository extends Mock implements IUploadRepository {}
 
 class MockAudioRecordingService extends Mock implements IAudioRecordingService {}
+
+class MockWhisperTranscriptionService extends Mock
+    implements IWhisperTranscriptionService {}
 
 void main() {
   setUpAll(() {
@@ -22,6 +27,7 @@ void main() {
 
   late MockUploadRepository mockRepository;
   late MockAudioRecordingService mockAudioService;
+  late MockWhisperTranscriptionService mockTranscriptionService;
 
   final sampleUploads = [
     const UploadItem(
@@ -36,6 +42,7 @@ void main() {
   setUp(() {
     mockRepository = MockUploadRepository();
     mockAudioService = MockAudioRecordingService();
+    mockTranscriptionService = MockWhisperTranscriptionService();
     when(() => mockAudioService.hasPermission()).thenAnswer((_) async => true);
     when(() => mockAudioService.start(path: any(named: 'path')))
         .thenAnswer((_) async {});
@@ -45,6 +52,11 @@ void main() {
     when(() => mockAudioService.onAmplitudeChanged)
         .thenAnswer((_) => const Stream.empty());
     when(() => mockAudioService.isRecording()).thenAnswer((_) async => false);
+    when(() => mockTranscriptionService.isModelDownloaded())
+        .thenAnswer((_) async => true);
+    when(() => mockTranscriptionService.transcribeAudioToFile(any(),
+            language: any(named: 'language')))
+        .thenAnswer((_) async => File('/tmp/transcription.txt'));
   });
 
   group('UploadBloc Tests', () {
@@ -163,12 +175,13 @@ void main() {
               any(),
               filePath: any(named: 'filePath'),
               fileSize: any(named: 'fileSize'),
+              onProgress: any(named: 'onProgress'),
             )).thenAnswer(
           (inv) async => UploadItem(
             id: 'confirmed_${inv.positionalArguments[0]}',
             title: inv.positionalArguments[0] as String,
             type: inv.positionalArguments[1] as DocumentType,
-            stageDescription: 'Indexed & ready',
+            stageDescription: 'Uploaded',
             status: UploadProcessingStatus.completed,
           ),
         );
@@ -202,13 +215,16 @@ void main() {
             s.status == UploadScreenStatus.loading &&
             s.recentUploads.every((u) => u.status == UploadProcessingStatus.processing)),
         predicate<UploadState>((s) =>
+            s.isUploading &&
+            s.recentUploads.any((u) => u.status == UploadProcessingStatus.completed)),
+        predicate<UploadState>((s) =>
             !s.isUploading &&
             s.status == UploadScreenStatus.success &&
             s.recentUploads.every((u) => u.status == UploadProcessingStatus.completed)),
       ],
       verify: (_) {
-        verify(() => mockRepository.uploadFile('doc1.pdf', DocumentType.pdf)).called(1);
-        verify(() => mockRepository.uploadFile('doc2.pdf', DocumentType.pdf)).called(1);
+        verify(() => mockRepository.uploadFile('doc1.pdf', DocumentType.pdf, onProgress: any(named: 'onProgress'))).called(1);
+        verify(() => mockRepository.uploadFile('doc2.pdf', DocumentType.pdf, onProgress: any(named: 'onProgress'))).called(1);
       },
     );
 
@@ -220,6 +236,7 @@ void main() {
               any(),
               filePath: any(named: 'filePath'),
               fileSize: any(named: 'fileSize'),
+              onProgress: any(named: 'onProgress'),
             )).thenThrow(Exception('Network error during upload'));
         return UploadBloc(
           repository: mockRepository,
@@ -248,6 +265,38 @@ void main() {
             s.status == UploadScreenStatus.failure &&
             s.errorMessage != null),
       ],
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'excludes audio files from upload on ConfirmAndUploadAll',
+      build: () => UploadBloc(
+        repository: mockRepository,
+        audioRecordingService: mockAudioService,
+      ),
+      seed: () => const UploadState(
+        recentUploads: [
+          UploadItem(
+            id: 'voice_1',
+            title: 'Voice_Memo.wav',
+            type: DocumentType.audio,
+            stageDescription: 'Recorded voice',
+            status: UploadProcessingStatus.queued,
+          ),
+        ],
+      ),
+      act: (bloc) => bloc.add(const ConfirmAndUploadAll()),
+      expect: () => [
+        predicate<UploadState>((s) =>
+            !s.isUploading &&
+            s.status == UploadScreenStatus.failure &&
+            s.errorMessage!.contains('Audio files are stored locally')),
+      ],
+      verify: (_) {
+        verifyNever(() => mockRepository.uploadFile(any(), any(),
+            filePath: any(named: 'filePath'),
+            fileSize: any(named: 'fileSize'),
+            onProgress: any(named: 'onProgress')));
+      },
     );
 
     blocTest<UploadBloc, UploadState>(
@@ -351,19 +400,12 @@ void main() {
     blocTest<UploadBloc, UploadState>(
       'stops recording, saves voice memo, and stages it into recentUploads',
       build: () {
-        when(() => mockAudioService.stop()).thenAnswer((_) async => '/tmp/memo.m4a');
-        when(() => mockRepository.saveVoiceMemo(any())).thenAnswer(
-          (_) async => const UploadItem(
-            id: 'memo_saved',
-            title: 'Voice_Memo.m4a',
-            type: DocumentType.audio,
-            stageDescription: '01:00',
-            status: UploadProcessingStatus.completed,
-          ),
-        );
+        when(() => mockAudioService.stop())
+            .thenAnswer((_) async => '/tmp/memo.wav');
         return UploadBloc(
           repository: mockRepository,
           audioRecordingService: mockAudioService,
+          transcriptionService: mockTranscriptionService,
         );
       },
       seed: () => const UploadState(
@@ -382,14 +424,98 @@ void main() {
             !s.isRecording &&
             !s.isRecordingCardVisible &&
             s.recordingDurationSeconds == 0 &&
-            s.recentUploads.any((u) => u.id == 'memo_saved') &&
-            s.recentUploads.first.status == UploadProcessingStatus.queued &&
+            s.recentUploads.first.type == DocumentType.audio &&
+            s.recentUploads.first.isTranscribing &&
             s.status == UploadScreenStatus.success),
       ],
       verify: (_) {
         verify(() => mockAudioService.stop()).called(1);
-        verify(() => mockRepository.saveVoiceMemo(60)).called(1);
       },
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'UpdateModelDownloadProgress updates download progress in state',
+      build: () => UploadBloc(
+        repository: mockRepository,
+        audioRecordingService: mockAudioService,
+        transcriptionService: mockTranscriptionService,
+      ),
+      act: (bloc) => bloc.add(const UpdateModelDownloadProgress(
+        received: 50,
+        total: 100,
+      )),
+      expect: () => [
+        const UploadState(
+          isDownloadingModel: true,
+          modelDownloadProgress: 0.5,
+          modelBytesReceived: 50,
+          modelTotalBytes: 100,
+        ),
+      ],
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'AudioTranscriptionCompleted updates item with transcript path',
+      build: () => UploadBloc(
+        repository: mockRepository,
+        audioRecordingService: mockAudioService,
+        transcriptionService: mockTranscriptionService,
+      ),
+      seed: () => const UploadState(
+        recentUploads: [
+          UploadItem(
+            id: 'audio_1',
+            title: 'Note.wav',
+            type: DocumentType.audio,
+            stageDescription: 'Transcribing audio...',
+            isTranscribing: true,
+          ),
+        ],
+      ),
+      act: (bloc) => bloc.add(const AudioTranscriptionCompleted(
+        itemId: 'audio_1',
+        txtFilePath: '/tmp/transcript.txt',
+        text: 'Sample transcribed text',
+      )),
+      expect: () => [
+        predicate<UploadState>((s) =>
+            !s.recentUploads.first.isTranscribing &&
+            s.recentUploads.first.transcriptionFilePath ==
+                '/tmp/transcript.txt' &&
+            s.recentUploads.first.transcriptionText ==
+                'Sample transcribed text'),
+      ],
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'AudioTranscriptionFailed marks isTranscribing false and sets error message',
+      build: () => UploadBloc(
+        repository: mockRepository,
+        audioRecordingService: mockAudioService,
+        transcriptionService: mockTranscriptionService,
+      ),
+      seed: () => const UploadState(
+        recentUploads: [
+          UploadItem(
+            id: 'audio_1',
+            title: 'Note.wav',
+            type: DocumentType.audio,
+            stageDescription: 'Transcribing audio...',
+            isTranscribing: true,
+          ),
+        ],
+      ),
+      act: (bloc) => bloc.add(const AudioTranscriptionFailed(
+        itemId: 'audio_1',
+        error: 'Engine error',
+      )),
+      expect: () => [
+        predicate<UploadState>((s) =>
+            !s.recentUploads.first.isTranscribing &&
+            s.recentUploads.first.stageDescription ==
+                'Transcription failed' &&
+            s.errorMessage!.contains('Engine error')),
+      ],
     );
 
     blocTest<UploadBloc, UploadState>(

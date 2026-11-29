@@ -113,6 +113,62 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
+    testWidgets(
+        'RecentUploadsCard renders circular progress indicator when isTranscribing is true',
+        (tester) async {
+      const items = [
+        UploadItem(
+          id: 'audio_1',
+          title: 'Voice_Note.wav',
+          type: DocumentType.audio,
+          stageDescription: 'Transcribing audio...',
+          status: UploadProcessingStatus.queued,
+          isTranscribing: true,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: RecentUploadsCard(uploads: items),
+          ),
+        ),
+      );
+
+      expect(find.text('Voice_Note.wav'), findsOneWidget);
+      expect(find.text('Transcribing audio...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets(
+        'RecentUploadsCard renders Transcription button when transcriptionFilePath is present',
+        (tester) async {
+      const items = [
+        UploadItem(
+          id: 'audio_2',
+          title: 'Voice_Note.wav',
+          type: DocumentType.audio,
+          stageDescription: '150 KB',
+          status: UploadProcessingStatus.queued,
+          isTranscribing: false,
+          transcriptionFilePath: '/tmp/transcript.txt',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: RecentUploadsCard(uploads: items),
+          ),
+        ),
+      );
+
+      expect(find.text('Voice_Note.wav'), findsOneWidget);
+      expect(find.text('Transcription'), findsOneWidget);
+      expect(find.byKey(const Key('transcription_button_audio_2')),
+          findsOneWidget);
+    });
+
     testWidgets('RecentUploadsCard triggers onRemoveItem when delete icon is tapped',
         (tester) async {
       String? removedId;

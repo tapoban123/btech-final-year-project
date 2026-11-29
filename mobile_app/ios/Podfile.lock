@@ -11,6 +11,7 @@ PODS:
     - FlutterMacOS
   - record_ios (1.2.1):
     - Flutter
+  - whisper_plugin (0.0.1)
 
 DEPENDENCIES:
   - audioplayers_darwin (from `.symlinks/plugins/audioplayers_darwin/darwin`)
@@ -18,6 +19,7 @@ DEPENDENCIES:
   - Flutter (from `Flutter`)
   - pdfx (from `.symlinks/plugins/pdfx/darwin`)
   - record_ios (from `.symlinks/plugins/record_ios/ios`)
+  - whisper_plugin (from `whisper_plugin`)
 
 EXTERNAL SOURCES:
   audioplayers_darwin:
@@ -30,6 +32,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/pdfx/darwin"
   record_ios:
     :path: ".symlinks/plugins/record_ios/ios"
+  whisper_plugin:
+    :path: whisper_plugin
 
 SPEC CHECKSUMS:
   audioplayers_darwin: 835ced6edd4c9fc8ebb0a7cc9e294a91d99917d5
@@ -37,7 +41,8 @@ SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   pdfx: 824a9108791a81e400da7d1a903ab73668365072
   record_ios: 980fd386a97a35987d0fce3dfda4b26a38c90f4c
+  whisper_plugin: 2328d01b0b4db2b64982c735a8c4c05b83ec64fa
 
-PODFILE CHECKSUM: 6c01055ff966e40e8862373e66668a0fbf0b7ba8
+PODFILE CHECKSUM: ceb1dcae8498a1439b5aacce47ecd8af2e9fe182
 
 COCOAPODS: 1.16.2
