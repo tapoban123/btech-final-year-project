@@ -8,6 +8,7 @@ import '../../theme/app_typography.dart';
 import 'audio_previewer.dart';
 import 'image_previewer.dart';
 import 'pdf_previewer.dart';
+import 'text_previewer.dart';
 
 /// Standalone preview screen displaying documents (PDF, images, audio).
 /// Replaces the bottom-sheet modal with a dedicated full-page experience.
@@ -178,7 +179,18 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     }
   }
 
+  bool get _isTextDocument {
+    final path = _resolvedFilePath ?? widget.filePath ?? '';
+    final title = widget.title.toLowerCase();
+    return path.toLowerCase().endsWith('.txt') ||
+        title.endsWith('.txt') ||
+        title.contains('transcript');
+  }
+
   IconData _getIconForType(DocumentType type) {
+    if (_isTextDocument) {
+      return Icons.description_outlined;
+    }
     switch (type) {
       case DocumentType.pdf:
         return Icons.picture_as_pdf_outlined;
@@ -275,6 +287,13 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
 
     if (_errorMessage != null) {
       return _buildErrorView();
+    }
+
+    if (_isTextDocument) {
+      return TextPreviewer(
+        filePath: _resolvedFilePath,
+        title: widget.title,
+      );
     }
 
     switch (widget.type) {

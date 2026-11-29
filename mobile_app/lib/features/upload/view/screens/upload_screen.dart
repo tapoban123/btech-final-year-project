@@ -9,6 +9,7 @@ import '../../blocs/upload_bloc.dart';
 import '../../blocs/upload_event.dart';
 import '../../blocs/upload_state.dart';
 import '../../services/file_picker_service.dart';
+import '../widgets/model_download_dialog.dart';
 import '../widgets/recent_uploads_card.dart';
 import '../widgets/upload_action_cards.dart';
 import '../widgets/upload_header.dart';
@@ -29,6 +30,8 @@ class UploadScreen extends StatefulWidget {
 }
 
 class _UploadScreenState extends State<UploadScreen> {
+  bool _isDownloadDialogShowing = false;
+
   @override
   void initState() {
     super.initState();
@@ -40,10 +43,39 @@ class _UploadScreenState extends State<UploadScreen> {
     return BlocConsumer<UploadBloc, UploadState>(
       listenWhen: (prev, curr) =>
           (prev.isUploading && !curr.isUploading) ||
+          (prev.isDownloadingModel != curr.isDownloadingModel) ||
           (curr.status == UploadScreenStatus.failure &&
               curr.errorMessage != null &&
               prev.errorMessage != curr.errorMessage),
       listener: (context, state) {
+        // Handle Model Download Dialog presentation & updates
+        if (state.isDownloadingModel && !_isDownloadDialogShowing) {
+          _isDownloadDialogShowing = true;
+          showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => BlocBuilder<UploadBloc, UploadState>(
+              buildWhen: (prev, curr) =>
+                  prev.modelDownloadProgress != curr.modelDownloadProgress ||
+                  prev.modelBytesReceived != curr.modelBytesReceived,
+              builder: (ctx, dialogState) {
+                return ModelDownloadDialog(
+                  progress: dialogState.modelDownloadProgress,
+                  bytesReceived: dialogState.modelBytesReceived,
+                  totalBytes: dialogState.modelTotalBytes,
+                );
+              },
+            ),
+          ).then((_) {
+            _isDownloadDialogShowing = false;
+          });
+        } else if (!state.isDownloadingModel && _isDownloadDialogShowing) {
+          _isDownloadDialogShowing = false;
+          if (Navigator.of(context, rootNavigator: true).canPop()) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+        }
+
         if (state.status == UploadScreenStatus.success &&
             state.hasUploadedFiles) {
           ScaffoldMessenger.of(context).showSnackBar(

@@ -26,16 +26,20 @@ class AudioRecordingService implements IAudioRecordingService {
 
   @override
   Future<void> start({String? path}) async {
-    const config = RecordConfig(encoder: AudioEncoder.aacLc);
+    const config = RecordConfig(
+      encoder: AudioEncoder.pcm16bits,
+      sampleRate: 16000,
+      numChannels: 1,
+    );
     String savePath = path ?? '';
     if (savePath.isEmpty) {
       try {
         final tempDir = await getTemporaryDirectory();
         savePath =
-            '${tempDir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+            '${tempDir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.wav';
       } catch (_) {
         savePath =
-            '/tmp/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+            '/tmp/voice_${DateTime.now().millisecondsSinceEpoch}.wav';
       }
     }
     _currentRecordingPath = savePath;

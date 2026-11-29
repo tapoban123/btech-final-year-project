@@ -11,8 +11,12 @@ abstract class IUploadRepository {
     DocumentType type, {
     String? filePath,
     int? fileSize,
+    void Function(int sent, int total)? onProgress,
   });
-  Future<List<UploadItem>> uploadBatch(List<UploadItem> items);
+  Future<List<UploadItem>> uploadBatch(
+    List<UploadItem> items, {
+    void Function(int sent, int total)? onProgress,
+  });
   Future<UploadItem> saveVoiceMemo(int durationSeconds);
 }
 
@@ -34,25 +38,33 @@ class UploadRepository implements IUploadRepository {
     DocumentType type, {
     String? filePath,
     int? fileSize,
+    void Function(int sent, int total)? onProgress,
   }) async {
     final model = await _apiClient.uploadFile(
       filename,
       type.name,
       filePath: filePath,
+      onSendProgress: onProgress,
     );
     final item = _mapUploadResponseToUploadItem(model);
     return item.copyWith(filePath: filePath, fileSize: fileSize);
   }
 
   @override
-  Future<List<UploadItem>> uploadBatch(List<UploadItem> items) async {
+  Future<List<UploadItem>> uploadBatch(
+    List<UploadItem> items, {
+    void Function(int sent, int total)? onProgress,
+  }) async {
     final entries = items.map((item) => (
       filename: item.title,
       filePath: item.filePath,
       fileType: item.type.name,
     )).toList();
 
-    final results = await _apiClient.uploadFiles(entries);
+    final results = await _apiClient.uploadFiles(
+      entries,
+      onSendProgress: onProgress,
+    );
     final resultMap = {for (final r in results) r.filename: r};
 
     return items.map((item) {

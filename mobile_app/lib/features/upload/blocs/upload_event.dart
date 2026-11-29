@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../dashboard/repository/models/document_item.dart';
+import '../repository/models/upload_item.dart';
 
 abstract class UploadEvent extends Equatable {
   const UploadEvent();
@@ -100,4 +101,97 @@ class RemoveUploadItem extends UploadEvent {
 
 class ConfirmAndUploadAll extends UploadEvent {
   const ConfirmAndUploadAll();
+}
+
+class TranscribeAudioItem extends UploadEvent {
+  final String itemId;
+  final String audioPath;
+
+  const TranscribeAudioItem({
+    required this.itemId,
+    required this.audioPath,
+  });
+
+  @override
+  List<Object?> get props => [itemId, audioPath];
+}
+
+class UpdateModelDownloadProgress extends UploadEvent {
+  final int received;
+  final int total;
+
+  const UpdateModelDownloadProgress({
+    required this.received,
+    required this.total,
+  });
+
+  @override
+  List<Object?> get props => [received, total];
+}
+
+class AudioTranscriptionCompleted extends UploadEvent {
+  final String itemId;
+  final String txtFilePath;
+  final String text;
+
+  const AudioTranscriptionCompleted({
+    required this.itemId,
+    required this.txtFilePath,
+    required this.text,
+  });
+
+  @override
+  List<Object?> get props => [itemId, txtFilePath, text];
+}
+
+class AudioTranscriptionFailed extends UploadEvent {
+  final String itemId;
+  final String error;
+
+  const AudioTranscriptionFailed({
+    required this.itemId,
+    required this.error,
+  });
+
+  @override
+  List<Object?> get props => [itemId, error];
+}
+
+class UploadItemProgressUpdated extends UploadEvent {
+  final String itemId;
+  final double progress;
+
+  const UploadItemProgressUpdated({
+    required this.itemId,
+    required this.progress,
+  });
+
+  @override
+  List<Object?> get props => [itemId, progress];
+}
+
+class SingleItemUploadCompleted extends UploadEvent {
+  final String itemId;
+  final UploadItem item;
+
+  const SingleItemUploadCompleted({
+    required this.itemId,
+    required this.item,
+  });
+
+  @override
+  List<Object?> get props => [itemId, item];
+}
+
+class SingleItemUploadFailed extends UploadEvent {
+  final String itemId;
+  final String error;
+
+  const SingleItemUploadFailed({
+    required this.itemId,
+    required this.error,
+  });
+
+  @override
+  List<Object?> get props => [itemId, error];
 }

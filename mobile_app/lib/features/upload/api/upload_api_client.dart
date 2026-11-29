@@ -25,8 +25,9 @@ class UploadApiClient {
 
   /// Uploads a batch of files in a single multipart request to [ApiConstants.uploadDocuments].
   Future<List<DocumentUploadResponseModel>> uploadFiles(
-    List<({String filename, String? filePath, String fileType})> files,
-  ) async {
+    List<({String filename, String? filePath, String fileType})> files, {
+    void Function(int sent, int total)? onSendProgress,
+  }) async {
     if (networkDelay > Duration.zero) {
       await Future.delayed(networkDelay);
     }
@@ -66,6 +67,7 @@ class UploadApiClient {
       final response = await _dio.post(
         ApiConstants.uploadDocuments,
         data: formData,
+        onSendProgress: onSendProgress,
       );
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
@@ -91,10 +93,11 @@ class UploadApiClient {
     String filename,
     String fileType, {
     String? filePath,
+    void Function(int sent, int total)? onSendProgress,
   }) async {
     final results = await uploadFiles([
       (filename: filename, filePath: filePath, fileType: fileType),
-    ]);
+    ], onSendProgress: onSendProgress);
     if (results.isNotEmpty) {
       return results.first;
     }

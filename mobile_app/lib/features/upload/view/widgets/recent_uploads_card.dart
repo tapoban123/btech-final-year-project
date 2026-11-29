@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../dashboard/repository/models/document_item.dart';
 import '../../repository/models/upload_item.dart';
 
@@ -80,7 +81,7 @@ class RecentUploadsCard extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final item = uploads[index];
-                return _buildUploadRow(item);
+                return _buildUploadRow(context, item);
               },
             ),
     );
@@ -132,7 +133,7 @@ class RecentUploadsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildUploadRow(UploadItem item) {
+  Widget _buildUploadRow(BuildContext context, UploadItem item) {
     return InkWell(
       key: Key('upload_item_${item.id}'),
       onTap: onPreviewItem != null ? () => onPreviewItem!(item) : null,
@@ -197,9 +198,52 @@ class RecentUploadsCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildStatusIndicator(item.status),
+              if (item.transcriptionFilePath != null &&
+                  item.transcriptionFilePath!.isNotEmpty) ...[
+                TextButton.icon(
+                  key: Key('transcription_button_${item.id}'),
+                  onPressed: () {
+                    FilePreviewScreen.push(
+                      context,
+                      title: '${item.title} (Transcript)',
+                      type: DocumentType.pdf,
+                      filePath: item.transcriptionFilePath,
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.description_outlined,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    'Transcription',
+                    style: AppTypography.labelSm.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: AppColors.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      side: BorderSide(
+                        color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              _buildStatusIndicator(item),
               if (onRemoveItem != null &&
-                  item.status != UploadProcessingStatus.processing) ...[
+                  item.status != UploadProcessingStatus.processing &&
+                  !item.isTranscribing) ...[
                 const SizedBox(width: 6),
                 IconButton(
                   key: Key('delete_upload_${item.id}'),
@@ -225,15 +269,30 @@ class RecentUploadsCard extends StatelessWidget {
   );
 }
 
-  Widget _buildStatusIndicator(UploadProcessingStatus status) {
-    switch (status) {
+  Widget _buildStatusIndicator(UploadItem item) {
+    if (item.isTranscribing) {
+      return const SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: AppColors.primary,
+        ),
+      );
+    }
+    switch (item.status) {
       case UploadProcessingStatus.queued:
         return const SizedBox.shrink();
       case UploadProcessingStatus.processing:
-        return const SizedBox(
+        return SizedBox(
           width: 18,
           height: 18,
           child: CircularProgressIndicator(
+            value: (item.progress != null &&
+                    item.progress! > 0.0 &&
+                    item.progress! < 1.0)
+                ? item.progress
+                : null,
             strokeWidth: 2,
             color: AppColors.primary,
           ),
