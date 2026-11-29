@@ -383,7 +383,9 @@ def query_documents(request: DocumentQueryRequest) -> MultiDocumentQueryResponse
     return MultiDocumentQueryResponse(**result)
 
 
-@router.post("/documents/search", response_model=DocumentSearchResponse)
+# Temporarily disabled thread-based conversational search. The original
+# semantic document-search endpoint remains active below.
+# @router.post("/documents/search", response_model=DocumentChatResponse)
 def search_documents(request: DocumentSearchRequest) -> DocumentSearchResponse:
     """Return unique, user-owned documents matching a semantic query."""
     logger.info("[SEARCH] endpoint received query_length=%d user_id=%s", len(request.query), USER_ID)

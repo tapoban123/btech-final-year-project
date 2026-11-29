@@ -39,9 +39,10 @@ class DocumentStorage:
             kwargs.get("params", {}),
         )
         try:
+            extra_headers = kwargs.pop("headers", {})
             response = httpx.request(
                 method, f"{self.supabase_url}/rest/v1/{path}",
-                headers=self._headers(), timeout=15, **kwargs,
+                headers={**self._headers(), **extra_headers}, timeout=15, **kwargs,
             )
             response.raise_for_status()
             logger.info(
@@ -124,6 +125,49 @@ class DocumentStorage:
         if record:
             self._request("DELETE", "documents", params={"id": f"eq.{document_id}", "user_id": f"eq.{user_id}"})
         return record
+
+    def get_chat_session(self, session_id: str, user_id: str) -> dict[str, Any] | None:
+        rows = self._request(
+            "GET", "chat_sessions",
+            params={"select": "*", "id": f"eq.{session_id}", "user_id": f"eq.{user_id}", "limit": "1"},
+        )
+        return rows[0] if rows else None
+
+    def get_session_document_ids(self, session_id: str) -> list[str]:
+        rows = self._request(
+            "GET", "chat_session_documents",
+            params={"select": "document_id", "session_id": f"eq.{session_id}"},
+        )
+        return [str(row["document_id"]) for row in rows or []]
+
+    def create_chat_session(self, *, session_id: str, user_id: str, title: str) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        session = {
+            "id": session_id, "user_id": user_id, "title": title or "new chat",
+            "status": "active", "created_at": now, "updated_at": now,
+        }
+        rows = self._request("POST", "chat_sessions", params={"select": "*"}, json=session)
+        return (rows[0] if isinstance(rows, list) and rows else rows) or session
+
+    def add_session_documents(self, session_id: str, document_ids: list[str]) -> None:
+        if not document_ids:
+            return
+        now = datetime.now(timezone.utc).isoformat()
+        # Requires the migration's unique(session_id, document_id) constraint.
+        self._request(
+            "POST", "chat_session_documents",
+            params={"on_conflict": "session_id,document_id"},
+            headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+            json=[{"session_id": session_id, "document_id": document_id, "created_at": now}
+                  for document_id in document_ids],
+        )
+
+    def touch_chat_session(self, session_id: str, user_id: str) -> None:
+        self._request(
+            "PATCH", "chat_sessions",
+            params={"id": f"eq.{session_id}", "user_id": f"eq.{user_id}"},
+            json={"updated_at": datetime.now(timezone.utc).isoformat()},
+        )
 
     @staticmethod
     def _to_metadata(row: dict[str, Any]) -> dict[str, Any]:

@@ -13,6 +13,8 @@ tiktoken
 
 # LangGraph orchestration and LLM clients
 langgraph
+langgraph-checkpoint-postgres
+psycopg[binary]
 openai
 google-genai
 
