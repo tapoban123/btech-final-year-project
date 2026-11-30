@@ -1,11 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
 import 'package:mobile_app/features/dashboard/view/widgets/filter_chips_row.dart';
+import 'package:mobile_app/features/search/api/search_api_client.dart';
+import 'package:mobile_app/features/search/models/search_model.dart';
 import 'package:mobile_app/features/search/view/screens/search_screen.dart';
 
+class MockSearchApiClient extends Mock implements SearchApiClient {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(
+      const DocumentSearchRequestModel(query: 'fallback'),
+    );
+  });
+
+  late MockSearchApiClient mockApiClient;
+
+  setUp(() {
+    mockApiClient = MockSearchApiClient();
+    when(() => mockApiClient.searchDocuments(
+          any(),
+          throwOnError: any(named: 'throwOnError'),
+        )).thenAnswer((inv) async {
+      final req = inv.positionalArguments[0] as DocumentSearchRequestModel;
+      if (req.query.contains('nonexistent')) {
+        return DocumentSearchResponseModel(query: req.query, documents: const []);
+      }
+      return DocumentSearchResponseModel(
+        query: req.query,
+        documents: const [
+          DocumentSearchResultModel(
+            documentId: 'search_doc_1',
+            filename: 'Q3_Financial_Analysis_Report.pdf',
+            score: 0.94,
+          ),
+          DocumentSearchResultModel(
+            documentId: 'search_doc_2',
+            filename: 'Board_Meeting_Memo_Dictation.wav',
+            score: 0.89,
+          ),
+          DocumentSearchResultModel(
+            documentId: 'search_doc_3',
+            filename: 'Executive_Strategy_Whiteboard.png',
+            score: 0.82,
+          ),
+        ],
+      );
+    });
+  });
+
+  final testFilterDocuments = [
+    const DocumentItem(
+      id: 'search_doc_1',
+      title: 'Q3_Financial_Analysis_Report.pdf',
+      type: DocumentType.pdf,
+      fileSize: '2.4 MB',
+      date: 'Oct 12',
+      statusTag: '94% match',
+      isStatusHighlighted: true,
+    ),
+    const DocumentItem(
+      id: 'search_doc_2',
+      title: 'Board_Meeting_Memo_Dictation.wav',
+      type: DocumentType.audio,
+      fileSize: '3.1 MB',
+      date: 'Oct 11',
+      statusTag: '89% match',
+      isStatusHighlighted: true,
+      duration: '03:42',
+    ),
+    const DocumentItem(
+      id: 'search_doc_3',
+      title: 'Executive_Strategy_Whiteboard.png',
+      type: DocumentType.image,
+      fileSize: '1.8 MB',
+      date: 'Oct 10',
+      statusTag: '82% match',
+      isStatusHighlighted: true,
+    ),
+  ];
+
   group('SearchScreen Content Type Filter Tests', () {
     Widget createWidgetUnderTest({
       ValueChanged<int>? onNavigateToTab,
@@ -16,10 +93,13 @@ void main() {
       return MaterialApp(
         theme: AppTheme.lightTheme,
         home: SearchScreen(
+          apiClient: mockApiClient,
           onNavigateToTab: onNavigateToTab,
           onOpenViewer: onOpenViewer,
           initialErrorMessage: initialErrorMessage,
           onSelectionModeChanged: onSelectionModeChanged,
+          initialResults: testFilterDocuments,
+          initialQuery: 'financial analysis',
         ),
       );
     }
@@ -280,23 +360,24 @@ void main() {
     });
 
     testWidgets(
-        'tapping quick suggestion chip on empty query fills query and shows results',
+        'clearing query reveals clean empty state without quick suggestions',
         (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      // Clear query to reveal quick suggestions
+      // Clear query to reveal clean empty state
       await tester.tap(find.byIcon(Icons.cancel));
       await tester.pumpAndSettle();
 
-      expect(find.text('Try quick suggestions:'), findsOneWidget);
-      expect(find.text('financial analysis'), findsOneWidget);
+      expect(find.text('No search query entered'), findsOneWidget);
+      expect(find.text('Try quick suggestions:'), findsNothing);
 
-      // Tap suggestion chip
-      await tester.tap(find.text('financial analysis'));
+      // Enter new query in search field
+      await tester.enterText(find.byType(TextField), 'financial analysis');
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      // Verify query is updated
+      // Verify query is updated and results rendered
       expect(find.text('financial analysis'), findsAtLeastNWidgets(1));
     });
 

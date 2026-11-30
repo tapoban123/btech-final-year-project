@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../documents/cubits/document_deletion_cubit.dart';
 import '../../repository/models/document_item.dart';
 
 class DocumentCard extends StatelessWidget {
@@ -11,6 +13,7 @@ class DocumentCard extends StatelessWidget {
   final VoidCallback? onMoreTap;
   final bool isSelectionMode;
   final String? badgeText;
+  final bool? isDeleting;
 
   const DocumentCard({
     super.key,
@@ -21,13 +24,27 @@ class DocumentCard extends StatelessWidget {
     this.onLongPress,
     this.onMoreTap,
     this.badgeText,
+    this.isDeleting,
   });
 
   @override
   Widget build(BuildContext context) {
+    final deleting = isDeleting ??
+        (() {
+          try {
+            return context.select<DocumentDeletionCubit, bool>(
+              (cubit) => cubit.state.isDeleting(item.id),
+            );
+          } catch (_) {
+            return false;
+          }
+        })();
+
     return InkWell(
-      onTap: isSelectionMode ? onToggleSelect : (onTap ?? onToggleSelect),
-      onLongPress: onLongPress,
+      onTap: deleting
+          ? null
+          : (isSelectionMode ? onToggleSelect : (onTap ?? onToggleSelect)),
+      onLongPress: deleting ? null : onLongPress,
       borderRadius: BorderRadius.circular(8),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -79,21 +96,37 @@ class DocumentCard extends StatelessWidget {
               ),
             ),
 
-            // More Options (Kebab Menu)
-            IconButton(
-              icon: const Icon(
-                Icons.more_vert,
-                size: 20,
-                color: AppColors.onSurfaceVariant,
+            // More Options (Kebab Menu) or In-Progress Deletion Spinner
+            if (deleting)
+              const SizedBox(
+                width: 32,
+                height: 32,
+                child: Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.0,
+                      color: AppColors.error,
+                    ),
+                  ),
+                ),
+              )
+            else
+              IconButton(
+                icon: const Icon(
+                  Icons.more_vert,
+                  size: 20,
+                  color: AppColors.onSurfaceVariant,
+                ),
+                splashRadius: 18,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: 32,
+                  minHeight: 32,
+                ),
+                onPressed: onMoreTap ?? () {},
               ),
-              splashRadius: 18,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
-              onPressed: onMoreTap ?? () {},
-            ),
           ],
         ),
       ),
@@ -194,11 +227,16 @@ class DocumentCard extends StatelessWidget {
     return Row(
       children: [
         // Size or duration
-        Text(
-          isAudio && item.duration != null ? item.duration! : item.fileSize,
-          style: AppTypography.labelSm.copyWith(
-            color: isAudio ? AppColors.secondary : AppColors.outline,
-            fontWeight: isAudio ? FontWeight.w600 : FontWeight.w400,
+        Flexible(
+          fit: FlexFit.loose,
+          child: Text(
+            isAudio && item.duration != null ? item.duration! : item.fileSize,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelSm.copyWith(
+              color: isAudio ? AppColors.secondary : AppColors.outline,
+              fontWeight: isAudio ? FontWeight.w600 : FontWeight.w400,
+            ),
           ),
         ),
         const SizedBox(width: 6),

@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/features/chat/api/chat_api_client.dart';
 import 'package:mobile_app/features/chat/models/chat_query_model.dart';
 import 'package:mobile_app/features/dashboard/api/document_api_client.dart';
-import 'package:mobile_app/features/dashboard/models/document_search_model.dart';
+import 'package:mobile_app/features/search/api/search_api_client.dart';
+import 'package:mobile_app/features/search/models/search_model.dart';
 
 void main() {
   setUpAll(() {
@@ -25,8 +26,8 @@ void main() {
     });
 
     test('2. Semantic Search Endpoint: POST /api/v1/documents/search', () async {
-      final apiClient = DocumentApiClient();
-      final response = await apiClient.searchDocuments(
+      final searchClient = SearchApiClient();
+      final response = await searchClient.searchDocuments(
         const DocumentSearchRequestModel(query: 'machine learning biology'),
       );
 

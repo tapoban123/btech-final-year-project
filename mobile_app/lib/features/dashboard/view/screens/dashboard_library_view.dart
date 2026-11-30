@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/widgets/preview/file_preview_screen.dart';
+import '../../../documents/cubits/document_deletion_cubit.dart';
+import '../../../documents/view/document_deletion_dialog.dart';
 import '../../../upload/view/screens/upload_screen.dart';
 import '../../blocs/dashboard_bloc.dart';
 import '../../blocs/dashboard_event.dart';
@@ -447,14 +449,18 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
                 leading: const Icon(Icons.delete_outline, color: AppColors.error),
                 title: const Text('Delete Document',
                     style: TextStyle(color: AppColors.error)),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(ctx);
-                  context
-                      .read<DashboardBloc>()
-                      .add(ToggleDocumentSelection(item.id));
-                  context
-                      .read<DashboardBloc>()
-                      .add(const DeleteSelectedDocuments());
+                  final confirmed = await DocumentDeletionDialog.show(
+                    context,
+                    count: 1,
+                    filename: item.title,
+                  );
+                  if (confirmed && context.mounted) {
+                    await context
+                        .read<DocumentDeletionCubit>()
+                        .deleteSingleDocument(item.id);
+                  }
                 },
               ),
             ],
