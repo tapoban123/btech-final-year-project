@@ -241,24 +241,18 @@ void main() {
 
     // Verify Semantic Search elements
     expect(find.text('Semantic Search'), findsOneWidget);
-    expect(find.text('Results'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('semantic matches found'), findsNothing);
-    expect(find.text('Q3_Financial_Analysis_Report.pdf'), findsOneWidget);
+    expect(find.text('No search query entered'), findsOneWidget);
+    expect(
+        find.text('Type a query above to search through documents'), findsOneWidget);
+    expect(find.text('Try quick suggestions:'), findsNothing);
 
-    // Tap more options on search card and tap Chat to switch to Chat tab
-    final moreVertButtons = find.byIcon(Icons.more_vert);
-    expect(moreVertButtons, findsAtLeastNWidgets(1));
-    await tester.tap(moreVertButtons.first);
-    await tester.pumpAndSettle();
-
-    final chatOption = find.text('Chat with this Document');
-    expect(chatOption, findsOneWidget);
-    await tester.tap(chatOption);
+    // Tap Chat tab in bottom nav to verify tab switching
+    final chatTab = find.text('Chat');
+    await tester.tap(chatTab);
     await tester.pumpAndSettle();
 
     // Verify switched to ChatScreen
-    expect(find.text('3 Active Contexts'), findsOneWidget);
+    expect(find.byType(ChatScreen), findsOneWidget);
   });
 
   testWidgets(
@@ -285,24 +279,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cancel'), findsOneWidget);
 
-    // Select 2 items in Search
-    await tester.tap(find.text('Board_Meeting_Memo_Dictation.wav'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Executive_Strategy_Whiteboard.png'));
-    await tester.pumpAndSettle();
-
-    // Search screen's BatchActionBar displays 2 selected
-    expect(find.text('2 selected'), findsOneWidget);
-    expect(find.text('Chat'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-
     // 4. Cancel selection on Search screen
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(find.text('Select'), findsOneWidget);
-    expect(find.text('2 selected'), findsNothing);
 
     // 5. Navigate back to Dashboard via bottom nav
     await tester.tap(find.text('Home'));

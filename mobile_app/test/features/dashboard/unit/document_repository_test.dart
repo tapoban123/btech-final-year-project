@@ -99,6 +99,31 @@ void main() {
       verify(() => mockApiClient.getDashboardMetrics()).called(1);
     });
 
+    test('deleteDocument delegates to apiClient with throwOnError true',
+        () async {
+      when(() => mockApiClient.deleteDocument('doc_del_1', throwOnError: true))
+          .thenAnswer((_) async => true);
+
+      final result = await repository.deleteDocument('doc_del_1');
+
+      expect(result, isTrue);
+      verify(() => mockApiClient.deleteDocument('doc_del_1', throwOnError: true))
+          .called(1);
+    });
+
+    test('deleteDocuments delegates to apiClient with throwOnError true',
+        () async {
+      when(() => mockApiClient.deleteDocuments(['doc_1', 'doc_2'],
+              throwOnError: true))
+          .thenAnswer((_) async => ['doc_1', 'doc_2']);
+
+      final result = await repository.deleteDocuments(['doc_1', 'doc_2']);
+
+      expect(result, ['doc_1', 'doc_2']);
+      verify(() => mockApiClient.deleteDocuments(['doc_1', 'doc_2'],
+          throwOnError: true)).called(1);
+    });
+
     test('rethrows exception when API client fails', () async {
       when(() => mockApiClient.getDocuments())
           .thenThrow(Exception('Network timeout error 504'));

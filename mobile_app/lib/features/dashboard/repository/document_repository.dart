@@ -6,6 +6,8 @@ import 'models/document_item.dart';
 abstract class IDocumentRepository {
   Future<List<DocumentItem>> getDocuments();
   Future<DashboardMetrics> getMetrics();
+  Future<bool> deleteDocument(String documentId);
+  Future<List<String>> deleteDocuments(List<String> documentIds);
 }
 
 class DocumentRepository implements IDocumentRepository {
@@ -28,6 +30,16 @@ class DocumentRepository implements IDocumentRepository {
       audioNotesHours: metrics.audioNotesHours,
       confidencePercentage: metrics.confidencePercentage,
     );
+  }
+
+  @override
+  Future<bool> deleteDocument(String documentId) async {
+    return _apiClient.deleteDocument(documentId, throwOnError: true);
+  }
+
+  @override
+  Future<List<String>> deleteDocuments(List<String> documentIds) async {
+    return _apiClient.deleteDocuments(documentIds, throwOnError: true);
   }
 
   DocumentItem _mapToDocumentItem(DocumentMetadataModel doc) {

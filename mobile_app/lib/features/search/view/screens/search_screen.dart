@@ -1,11 +1,23 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
+import '../../../dashboard/blocs/dashboard_bloc.dart';
 import '../../../dashboard/repository/models/document_item.dart';
 import '../../../dashboard/view/widgets/batch_action_bar.dart';
 import '../../../dashboard/view/widgets/document_card.dart';
 import '../../../dashboard/view/widgets/filter_chips_row.dart';
+import '../../../documents/cubits/document_deletion_cubit.dart';
+import '../../../documents/cubits/document_deletion_state.dart';
+import '../../../documents/view/document_deletion_dialog.dart';
+import '../../api/search_api_client.dart';
+import '../../blocs/search_bloc.dart';
+import '../../blocs/search_event.dart';
+import '../../blocs/search_state.dart';
+import '../../repository/search_repository.dart';
 
 typedef SearchSelectionModeCallback = void Function(
   bool isSelectionMode,
@@ -21,6 +33,11 @@ class SearchScreen extends StatefulWidget {
   final ValueChanged<DocumentItem>? onOpenViewer;
   final String? initialErrorMessage;
   final SearchSelectionModeCallback? onSelectionModeChanged;
+  final SearchBloc? searchBloc;
+  final ISearchRepository? searchRepository;
+  final SearchApiClient? apiClient;
+  final List<DocumentItem>? initialResults;
+  final String? initialQuery;
 
   const SearchScreen({
     super.key,
@@ -28,6 +45,11 @@ class SearchScreen extends StatefulWidget {
     this.onOpenViewer,
     this.initialErrorMessage,
     this.onSelectionModeChanged,
+    this.searchBloc,
+    this.searchRepository,
+    this.apiClient,
+    this.initialResults,
+    this.initialQuery,
   });
 
   @override
@@ -35,160 +57,112 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final TextEditingController _queryController = TextEditingController(
-    text: 'expedited freight tariffs logistics',
-  );
-  DocumentFilterCategory _selectedCategory = DocumentFilterCategory.all;
-  String? _errorMessage;
-  bool _isLoading = false;
-  bool _isSelectionMode = false;
-  final Set<String> _selectedIds = <String>{};
-
-  late List<DocumentItem> _searchResults;
-
-  static final List<DocumentItem> _initialSearchResults = [
-    DocumentItem(
-      id: 'search_doc_1',
-      title: 'Q3_Financial_Analysis_Report.pdf',
-      type: DocumentType.pdf,
-      fileSize: '2.4 MB',
-      date: AppFormatters.formatDate(DateTime(2026, 10, 12)),
-      statusTag: '${AppFormatters.formatPercent(0.94)} match',
-      isStatusHighlighted: true,
-    ),
-    DocumentItem(
-      id: 'search_doc_2',
-      title: 'Board_Meeting_Memo_Dictation.wav',
-      type: DocumentType.audio,
-      fileSize: '3.1 MB',
-      date: AppFormatters.formatDate(DateTime(2026, 10, 11)),
-      statusTag: '${AppFormatters.formatPercent(0.89)} match',
-      isStatusHighlighted: true,
-      duration: AppFormatters.formatDuration(222),
-    ),
-    DocumentItem(
-      id: 'search_doc_3',
-      title: 'Executive_Strategy_Whiteboard.png',
-      type: DocumentType.image,
-      fileSize: '1.8 MB',
-      date: AppFormatters.formatDate(DateTime(2026, 10, 10)),
-      statusTag: '${AppFormatters.formatPercent(0.82)} match',
-      isStatusHighlighted: true,
-    ),
-  ];
+  late final TextEditingController _queryController;
+  late final SearchBloc _searchBloc;
+  bool _createdLocalBloc = false;
+  Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
-    _errorMessage = widget.initialErrorMessage;
-    _searchResults = List.from(_initialSearchResults);
+    final defaultText = widget.initialQuery ?? '';
+    _queryController = TextEditingController(text: defaultText);
+
+    if (widget.searchBloc != null) {
+      _searchBloc = widget.searchBloc!;
+    } else {
+      _createdLocalBloc = true;
+      final repo = widget.searchRepository ??
+          SearchRepository(apiClient: widget.apiClient);
+
+      SearchStatus initialStatus = SearchStatus.initial;
+      if (widget.initialErrorMessage != null) {
+        initialStatus = SearchStatus.failure;
+      } else if (widget.initialResults != null) {
+        initialStatus = SearchStatus.success;
+      }
+
+      _searchBloc = SearchBloc(
+        repository: repo,
+        initialState: SearchState(
+          status: initialStatus,
+          query: defaultText,
+          searchResults: widget.initialResults != null
+              ? List.from(widget.initialResults!)
+              : const [],
+          errorMessage: widget.initialErrorMessage,
+        ),
+      );
+
+      if (defaultText.trim().isNotEmpty && widget.initialResults == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _searchBloc.add(
+              SearchQuerySubmitted(defaultText, libraryDocs: _getLibraryDocs()),
+            );
+          }
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _queryController.dispose();
+    if (_createdLocalBloc) {
+      _searchBloc.close();
+    }
     super.dispose();
   }
 
-  List<DocumentItem> get _filteredResults {
-    final query = _queryController.text.trim().toLowerCase();
-    if (query.isEmpty) {
-      return [];
-    }
-
-    var items = _searchResults;
-    if (_selectedCategory != DocumentFilterCategory.all) {
-      items = items
-          .where((item) => _matchesCategory(item, _selectedCategory))
-          .toList();
-    }
-
-    // Default mock query and suggestion chips retain full matching set
-    if (query == 'expedited freight tariffs logistics' ||
-        query == 'financial analysis' ||
-        query == 'supplier bottlenecks') {
-      return items;
-    }
-
-    // Filter by query words in title
-    return items.where((item) {
-      final text = '${item.title} ${item.date}'.toLowerCase();
-      final words = query.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-      return words.any((word) => text.contains(word));
-    }).toList();
-  }
-
-  bool _matchesCategory(DocumentItem item, DocumentFilterCategory category) {
-    if (category == DocumentFilterCategory.all) return true;
-    switch (category) {
-      case DocumentFilterCategory.reports:
-        return item.type == DocumentType.pdf || item.type == DocumentType.docx;
-      case DocumentFilterCategory.recordings:
-        return item.type == DocumentType.audio;
-      case DocumentFilterCategory.diagrams:
-        return item.type == DocumentType.image;
-      case DocumentFilterCategory.all:
-        return true;
+  List<DocumentItem> _getLibraryDocs() {
+    try {
+      return context.read<DashboardBloc>().state.documents;
+    } catch (_) {
+      return const [];
     }
   }
 
-  void _toggleSelectionMode(bool enable) {
-    setState(() {
-      _isSelectionMode = enable;
-      if (!enable) {
-        _selectedIds.clear();
-      }
+  void _onQueryChanged(String text) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+      _searchBloc.add(
+        SearchQuerySubmitted(text, libraryDocs: _getLibraryDocs()),
+      );
     });
-    _notifySelectionChanged();
   }
 
-  void _toggleDocumentSelection(String id) {
-    setState(() {
-      if (_selectedIds.contains(id)) {
-        _selectedIds.remove(id);
-      } else {
-        _selectedIds.add(id);
-      }
-    });
-    _notifySelectionChanged();
-  }
-
-  void _notifySelectionChanged() {
-    widget.onSelectionModeChanged?.call(
-      _isSelectionMode,
-      _selectedIds.length,
-      onChat: _handleBatchChat,
-      onShare: _handleBatchShare,
-      onDelete: _confirmBatchDelete,
-      onClose: () => _toggleSelectionMode(false),
-    );
-  }
-
-  void _handleCardTap(DocumentItem item) {
-    if (_isSelectionMode) {
-      _toggleDocumentSelection(item.id);
+  void _handleCardTap(DocumentItem item, SearchState state) {
+    if (state.isSelectionMode) {
+      _searchBloc.add(SearchToggleDocumentSelection(item.id));
     } else {
-      widget.onOpenViewer?.call(item);
+      if (widget.onOpenViewer != null) {
+        widget.onOpenViewer!(item);
+      } else {
+        FilePreviewScreen.push(
+          context,
+          title: item.title,
+          type: item.type,
+          url: item.cloudinaryUrl,
+        );
+      }
     }
   }
 
-  void _handleCardLongPress(DocumentItem item) {
-    if (!_isSelectionMode) {
-      setState(() {
-        _isSelectionMode = true;
-        _selectedIds.add(item.id);
-      });
-      _notifySelectionChanged();
+  void _handleCardLongPress(DocumentItem item, SearchState state) {
+    if (!state.isSelectionMode) {
+      _searchBloc.add(const SearchToggleSelectionMode(true));
+      _searchBloc.add(SearchToggleDocumentSelection(item.id));
     }
   }
 
   void _handleBatchChat() {
     widget.onNavigateToTab?.call(2);
-    _toggleSelectionMode(false);
+    _searchBloc.add(const SearchToggleSelectionMode(false));
   }
 
-  void _handleBatchShare() {
-    final count = _selectedIds.length;
+  void _handleBatchShare(int count) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Sharing $count file(s)...'),
@@ -197,43 +171,18 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  void _confirmBatchDelete() {
-    final count = _selectedIds.length;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Selected Files'),
-        content: Text(
-          'Are you sure you want to delete $count selected file(s)? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              setState(() {
-                _searchResults
-                    .removeWhere((item) => _selectedIds.contains(item.id));
-                _selectedIds.clear();
-                _isSelectionMode = false;
-              });
-              _notifySelectionChanged();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Deleted $count file(s)'),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            child:
-                const Text('Delete', style: TextStyle(color: AppColors.error)),
-          ),
-        ],
-      ),
+  Future<void> _confirmBatchDelete(int count) async {
+    final selectedIds = _searchBloc.state.selectedIds.toList();
+    final confirmed = await DocumentDeletionDialog.show(
+      context,
+      count: count,
     );
+    if (confirmed && mounted) {
+      _searchBloc.add(const SearchToggleSelectionMode(false));
+      await context
+          .read<DocumentDeletionCubit>()
+          .deleteDocuments(selectedIds);
+    }
   }
 
   void _showItemOptionsModal(BuildContext context, DocumentItem item) {
@@ -250,8 +199,7 @@ class _SearchScreenState extends State<SearchScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text(
                   item.title,
                   style: AppTypography.titleSm.copyWith(
@@ -284,8 +232,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 },
               ),
               ListTile(
-                leading:
-                    const Icon(Icons.delete_outline, color: AppColors.error),
+                leading: const Icon(Icons.delete_outline, color: AppColors.error),
                 title: const Text('Delete Document',
                     style: TextStyle(color: AppColors.error)),
                 onTap: () {
@@ -300,146 +247,191 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  void _confirmDeleteItem(BuildContext context, DocumentItem item) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Document'),
-        content: Text(
-          'Are you sure you want to delete "${item.title}"? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              setState(() {
-                _searchResults.removeWhere((i) => i.id == item.id);
-                _selectedIds.remove(item.id);
-              });
-              _notifySelectionChanged();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Deleted "${item.title}"'),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            child:
-                const Text('Delete', style: TextStyle(color: AppColors.error)),
-          ),
-        ],
-      ),
+  Future<void> _confirmDeleteItem(BuildContext context, DocumentItem item) async {
+    final confirmed = await DocumentDeletionDialog.show(
+      context,
+      count: 1,
+      filename: item.title,
     );
+    if (confirmed && context.mounted) {
+      await context
+          .read<DocumentDeletionCubit>()
+          .deleteSingleDocument(item.id);
+    }
+  }
+
+  void _refreshActiveSearch() {
+    final query = _queryController.text.trim().isNotEmpty
+        ? _queryController.text.trim()
+        : _searchBloc.state.query.trim();
+    if (query.isNotEmpty) {
+      _searchBloc.add(SearchQuerySubmitted(
+        query,
+        libraryDocs: _getLibraryDocs(),
+      ));
+    }
+  }
+
+  void _retrySearch() {
+    _debounceTimer?.cancel();
+    _searchBloc.add(SearchRetry(libraryDocs: _getLibraryDocs()));
   }
 
   @override
   Widget build(BuildContext context) {
-    final results = _filteredResults;
+    final hasDeletionCubit = (() {
+      try {
+        context.read<DocumentDeletionCubit>();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    })();
 
-    return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLowest,
-      bottomNavigationBar:
-          _isSelectionMode && widget.onSelectionModeChanged == null
-              ? BatchActionBar(
-                  selectedCount: _selectedIds.length,
-                  onChatTap: _handleBatchChat,
-                  onShareTap: _handleBatchShare,
-                  onDeleteTap: _confirmBatchDelete,
-                  onCloseTap: () => _toggleSelectionMode(false),
-                )
-              : null,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. In-page Header: Semantic Search title (never scrolls)
-                  Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryContainer,
-                          borderRadius: BorderRadius.circular(6),
+    Widget content = BlocProvider.value(
+      value: _searchBloc,
+      child: BlocConsumer<SearchBloc, SearchState>(
+        listener: (context, state) {
+          widget.onSelectionModeChanged?.call(
+            state.isSelectionMode,
+            state.selectedIds.length,
+            onChat: _handleBatchChat,
+            onShare: () => _handleBatchShare(state.selectedIds.length),
+            onDelete: () => _confirmBatchDelete(state.selectedIds.length),
+            onClose: () =>
+                _searchBloc.add(const SearchToggleSelectionMode(false)),
+          );
+        },
+        builder: (context, state) {
+          final results = state.filteredResults;
+
+          return Scaffold(
+            backgroundColor: AppColors.surfaceContainerLowest,
+            bottomNavigationBar:
+                state.isSelectionMode && widget.onSelectionModeChanged == null
+                    ? BatchActionBar(
+                        selectedCount: state.selectedIds.length,
+                        onChatTap: _handleBatchChat,
+                        onShareTap: () =>
+                            _handleBatchShare(state.selectedIds.length),
+                        onDeleteTap: () =>
+                            _confirmBatchDelete(state.selectedIds.length),
+                        onCloseTap: () => _searchBloc
+                            .add(const SearchToggleSelectionMode(false)),
+                      )
+                    : null,
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 1. In-page Header: Semantic Search title (never scrolls)
+                        Row(
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryContainer,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.saved_search,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Semantic Search',
+                              style: AppTypography.titleMd.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.saved_search,
-                          size: 18,
-                          color: Colors.white,
+                        const SizedBox(height: 12),
+
+                        // 2. Search Query Input Field (never scrolls)
+                        _buildSearchInputField(),
+                        const SizedBox(height: 12),
+
+                        // 3. Content Type Filter Bar (never scrolls)
+                        FilterChipsRow(
+                          selectedCategory: state.selectedCategory,
+                          onSelected: (cat) {
+                            _searchBloc.add(SearchCategoryChanged(cat));
+                          },
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Semantic Search',
-                        style: AppTypography.titleMd.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(height: 16),
+
+                        // 4. Results Header with Select toggle button (never scrolls)
+                        _buildResultsHeader(results.length, state),
+                        const SizedBox(height: 12),
+
+                        // 5. Semantic Results List: static if empty, scrollable DocumentCard list if populated
+                        Expanded(
+                          child: _buildResultCards(context, results, state),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
-
-                  // 2. Search Query Input Field (never scrolls)
-                  _buildSearchInputField(),
-                  const SizedBox(height: 12),
-
-                  // 3. Content Type Filter Bar (never scrolls)
-                  FilterChipsRow(
-                    selectedCategory: _selectedCategory,
-                    onSelected: (cat) {
-                      setState(() {
-                        _selectedCategory = cat;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 4. Results Header with Select toggle button (never scrolls)
-                  _buildResultsHeader(results.length),
-                  const SizedBox(height: 12),
-
-                  // 5. Semantic Results List: static if empty, scrollable DocumentCard list if populated
-                  Expanded(
-                    child: _buildResultCards(context, results),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
+
+    if (hasDeletionCubit) {
+      content = BlocListener<DocumentDeletionCubit, DocumentDeletionState>(
+        listenWhen: (prev, curr) => curr.status == DeletionStatus.success,
+        listener: (context, state) {
+          _refreshActiveSearch();
+        },
+        child: content,
+      );
+    }
+
+    return content;
   }
 
   Widget _buildSearchInputField() {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: AppColors.outlineVariant.withValues(alpha: 0.8),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: TextField(
         controller: _queryController,
-        onChanged: (_) {
-          setState(() {
-            _errorMessage = null;
-          });
+        onChanged: _onQueryChanged,
+        onSubmitted: (val) {
+          _debounceTimer?.cancel();
+          _searchBloc.add(
+            SearchQuerySubmitted(val, libraryDocs: _getLibraryDocs()),
+          );
         },
         style: AppTypography.bodyMd,
         decoration: InputDecoration(
           hintText: 'Type query or use reference...',
-          hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.outline),
+          hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.textMuted),
           prefixIcon: const Icon(
             Icons.search,
             color: AppColors.onSurfaceVariant,
@@ -453,13 +445,11 @@ class _SearchScreenState extends State<SearchScreen> {
                     color: AppColors.outline,
                   ),
                   onPressed: () {
+                    _debounceTimer?.cancel();
                     setState(() {
                       _queryController.clear();
-                      _errorMessage = null;
-                      _isSelectionMode = false;
-                      _selectedIds.clear();
                     });
-                    _notifySelectionChanged();
+                    _searchBloc.add(const SearchClearQuery());
                   },
                 )
               : null,
@@ -473,8 +463,8 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _buildResultsHeader(int matchCount) {
-    if (_errorMessage != null) {
+  Widget _buildResultsHeader(int matchCount, SearchState state) {
+    if (state.status == SearchStatus.failure || state.errorMessage != null) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -483,18 +473,21 @@ class _SearchScreenState extends State<SearchScreen> {
             children: [
               Text(
                 'Results',
-                style: AppTypography.titleMd.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryContainer,
+                style: AppTypography.titleSm.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
                 ),
               ),
             ],
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.errorContainer.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(6),
+              color: AppColors.errorContainer.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.error.withValues(alpha: 0.15),
+              ),
             ),
             child: Text(
               'Search error',
@@ -516,23 +509,23 @@ class _SearchScreenState extends State<SearchScreen> {
           children: [
             Text(
               'Results',
-              style: AppTypography.titleMd.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryContainer,
+              style: AppTypography.titleSm.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
               ),
             ),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer.withValues(alpha: 0.08),
+                color: AppColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 AppFormatters.formatNumber(matchCount),
                 style: AppTypography.labelSm.copyWith(
                   color: AppColors.primaryContainer,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -540,15 +533,17 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         InkWell(
           onTap: () {
-            _toggleSelectionMode(!_isSelectionMode);
+            _searchBloc.add(
+              SearchToggleSelectionMode(!state.isSelectionMode),
+            );
           },
           borderRadius: BorderRadius.circular(6),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Text(
-              _isSelectionMode ? 'Cancel' : 'Select',
+              state.isSelectionMode ? 'Cancel' : 'Select',
               style: AppTypography.labelSm.copyWith(
-                color: _isSelectionMode
+                color: state.isSelectionMode
                     ? AppColors.error
                     : AppColors.primaryContainer,
                 fontWeight: FontWeight.w600,
@@ -563,13 +558,14 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildResultCards(
     BuildContext context,
     List<DocumentItem> results,
+    SearchState state,
   ) {
-    if (_isLoading) {
+    if (state.status == SearchStatus.loading) {
       return _buildLoadingDisplay();
     }
 
-    if (_errorMessage != null) {
-      return _buildErrorDisplay();
+    if (state.status == SearchStatus.failure || state.errorMessage != null) {
+      return _buildErrorDisplay(state.errorMessage);
     }
 
     if (_queryController.text.trim().isEmpty) {
@@ -577,7 +573,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     if (results.isEmpty) {
-      return _buildNoResultsDisplay();
+      return _buildNoResultsDisplay(state.selectedCategory);
     }
 
     return ListView.separated(
@@ -589,16 +585,17 @@ class _SearchScreenState extends State<SearchScreen> {
       separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final doc = results[index];
-        final isSelected = _selectedIds.contains(doc.id);
+        final isSelected = state.selectedIds.contains(doc.id);
         final itemWithSelection = doc.copyWith(isSelected: isSelected);
 
         return DocumentCard(
           item: itemWithSelection,
-          isSelectionMode: _isSelectionMode,
+          isSelectionMode: state.isSelectionMode,
           badgeText: doc.statusTag,
-          onTap: () => _handleCardTap(doc),
-          onLongPress: () => _handleCardLongPress(doc),
-          onToggleSelect: () => _toggleDocumentSelection(doc.id),
+          onTap: () => _handleCardTap(doc, state),
+          onLongPress: () => _handleCardLongPress(doc, state),
+          onToggleSelect: () =>
+              _searchBloc.add(SearchToggleDocumentSelection(doc.id)),
           onMoreTap: () => _showItemOptionsModal(context, doc),
         );
       },
@@ -606,83 +603,114 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildLoadingDisplay() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 32,
-            height: 32,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              color: AppColors.primaryContainer,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Searching semantic index...',
-            style: AppTypography.bodySm.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-        ],
+    return const Center(
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.5,
+          color: AppColors.primary,
+        ),
       ),
     );
   }
 
-  Widget _buildErrorDisplay() {
+  Widget _buildErrorDisplay(String? errorMessage) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.errorContainer.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.cloud_off_rounded,
-                color: AppColors.error,
-                size: 28,
-              ),
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 400),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.outlineVariant.withValues(alpha: 0.7),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Search Service Unavailable',
-              style: AppTypography.titleSm.copyWith(
-                color: AppColors.error,
-                fontWeight: FontWeight.w700,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _errorMessage ??
-                  'Unable to connect to semantic search service. Please check your network connection and retry.',
-              style: AppTypography.bodySm.copyWith(
-                color: AppColors.onSurfaceVariant,
-                height: 1.4,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _retrySearch,
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Retry Search'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryContainer,
-                side: const BorderSide(color: AppColors.outlineVariant),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.errorContainer.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.15),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.cloud_off_rounded,
+                  color: AppColors.error,
+                  size: 28,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Text(
+                'Search Service Unavailable',
+                style: AppTypography.titleSm.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  errorMessage ??
+                      'Unable to connect to semantic search service. Please check your network connection and retry.',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.textMuted,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: _retrySearch,
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Retry Search'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryContainer,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -691,185 +719,186 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildEmptyQueryDisplay() {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                shape: BoxShape.circle,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryContainer.withValues(alpha: 0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.search_off,
+                  color: AppColors.primaryContainer,
+                  size: 28,
+                ),
               ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.search_off,
-                color: AppColors.outline,
-                size: 28,
+              const SizedBox(height: 16),
+              Text(
+                'No search query entered',
+                style: AppTypography.titleSm.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No search query entered',
-              style: AppTypography.titleSm.copyWith(
-                color: AppColors.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+              const SizedBox(height: 6),
+              Text(
+                'Type a query above to search through documents',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.textMuted,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Type a query above to search through documents',
-              style: AppTypography.bodySm.copyWith(
-                color: AppColors.outline,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Try quick suggestions:',
-              style: AppTypography.labelSm.copyWith(
-                color: AppColors.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                _buildSuggestionChip('expedited freight tariffs logistics'),
-                _buildSuggestionChip('financial analysis'),
-                _buildSuggestionChip('supplier bottlenecks'),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildNoResultsDisplay() {
-    final hasCategoryFilter = _selectedCategory != DocumentFilterCategory.all;
-    final categoryName = _selectedCategory.name.toLowerCase();
+  Widget _buildNoResultsDisplay(DocumentFilterCategory selectedCategory) {
+    final hasCategoryFilter = selectedCategory != DocumentFilterCategory.all;
+    final categoryName = selectedCategory.name.toLowerCase();
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.find_in_page_outlined,
-                color: AppColors.outline,
-                size: 28,
-              ),
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 400),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.outlineVariant.withValues(alpha: 0.7),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'No results found',
-              style: AppTypography.titleSm.copyWith(
-                color: AppColors.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              hasCategoryFilter
-                  ? 'No $categoryName matched "${_queryController.text}". Try selecting a different filter category or query.'
-                  : 'No documents matched "${_queryController.text}". Try selecting a different filter category or query.',
-              style: AppTypography.bodySm.copyWith(
-                color: AppColors.outline,
-                height: 1.4,
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.find_in_page_outlined,
+                  color: AppColors.primaryContainer,
+                  size: 28,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (hasCategoryFilter) ...[
-                  OutlinedButton.icon(
+              const SizedBox(height: 14),
+              Text(
+                'No results found',
+                style: AppTypography.titleSm.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                hasCategoryFilter
+                    ? 'No $categoryName matched "${_queryController.text}". Try selecting a different filter category or query.'
+                    : 'No documents matched "${_queryController.text}". Try selecting a different filter category or query.',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.textMuted,
+                  height: 1.45,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (hasCategoryFilter)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        _searchBloc.add(
+                          const SearchCategoryChanged(
+                              DocumentFilterCategory.all),
+                        );
+                      },
+                      icon: const Icon(Icons.clear_all, size: 16),
+                      label: const Text('All categories'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primaryContainer,
+                        side: BorderSide(
+                          color: AppColors.outlineVariant.withValues(alpha: 0.8),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  TextButton.icon(
                     onPressed: () {
+                      _debounceTimer?.cancel();
                       setState(() {
-                        _selectedCategory = DocumentFilterCategory.all;
+                        _queryController.clear();
                       });
+                      _searchBloc.add(const SearchClearQuery());
                     },
-                    icon: const Icon(Icons.clear_all, size: 16),
-                    label: const Text('All categories'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryContainer,
-                      side: const BorderSide(color: AppColors.outlineVariant),
+                    icon: const Icon(Icons.clear, size: 16),
+                    label: const Text('Clear query'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textMuted,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
                 ],
-                TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _queryController.clear();
-                      _isSelectionMode = false;
-                      _selectedIds.clear();
-                    });
-                    _notifySelectionChanged();
-                  },
-                  icon: const Icon(Icons.clear, size: 16),
-                  label: const Text('Clear query'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.outline,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  Widget _buildSuggestionChip(String label) {
-    return ActionChip(
-      label: Text(
-        label,
-        style: AppTypography.labelSm.copyWith(
-          color: AppColors.primaryContainer,
-        ),
-      ),
-      backgroundColor: AppColors.surfaceContainerLow,
-      side: const BorderSide(color: AppColors.outlineVariant),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
-      onPressed: () => _applySuggestion(label),
-    );
-  }
-
-  void _applySuggestion(String text) {
-    setState(() {
-      _queryController.text = text;
-      _errorMessage = null;
-    });
-  }
-
-  void _retrySearch() {
-    setState(() {
-      _isLoading = false;
-      _errorMessage = null;
-      _isSelectionMode = false;
-      _selectedIds.clear();
-    });
-    _notifySelectionChanged();
   }
 }

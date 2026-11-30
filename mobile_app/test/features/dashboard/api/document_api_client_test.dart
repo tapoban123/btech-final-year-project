@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mobile_app/core/constants/api_constants.dart';
 import 'package:mobile_app/features/dashboard/api/document_api_client.dart';
-import 'package:mobile_app/features/dashboard/models/document_search_model.dart';
 
 class MockDio extends Mock implements Dio {}
 
@@ -91,55 +90,73 @@ void main() {
     });
   });
 
-  group('DocumentApiClient searchDocuments Tests', () {
-    test('returns DocumentSearchResponseModel on HTTP 200', () async {
-      when(() => mockDio.post(
-            ApiConstants.searchDocuments,
-            data: any(named: 'data'),
-          )).thenAnswer(
+  group('DocumentApiClient deleteDocument Tests', () {
+    test('returns true on HTTP 200 success', () async {
+      when(() => mockDio.delete(ApiConstants.document('doc_123'))).thenAnswer(
         (_) async => Response(
-          requestOptions: RequestOptions(path: ApiConstants.searchDocuments),
+          requestOptions: RequestOptions(path: ApiConstants.document('doc_123')),
           statusCode: 200,
-          data: {
-            'query': 'audit risk',
-            'documents': [
-              {
-                'document_id': 'search_doc_1',
-                'filename': 'Audit_v2.pdf',
-                'score': 0.88,
-              },
-            ],
-          },
+          data: {'document_id': 'doc_123', 'status': 'deleted'},
         ),
       );
 
-      final result = await apiClient.searchDocuments(
-        const DocumentSearchRequestModel(query: 'audit risk'),
-      );
+      final result = await apiClient.deleteDocument('doc_123');
 
-      expect(result.query, 'audit risk');
-      expect(result.documents.length, 1);
-      expect(result.documents.first.documentId, 'search_doc_1');
-      expect(result.documents.first.score, 0.88);
+      expect(result, isTrue);
+      verify(() => mockDio.delete(ApiConstants.document('doc_123'))).called(1);
     });
 
-    test('falls back to empty documents on DioException', () async {
-      when(() => mockDio.post(
-            ApiConstants.searchDocuments,
-            data: any(named: 'data'),
-          )).thenThrow(
+    test('returns false on DioException when throwOnError is false', () async {
+      when(() => mockDio.delete(ApiConstants.document('doc_123'))).thenThrow(
         DioException(
-          requestOptions: RequestOptions(path: ApiConstants.searchDocuments),
-          type: DioExceptionType.connectionTimeout,
+          requestOptions: RequestOptions(path: ApiConstants.document('doc_123')),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: RequestOptions(path: ApiConstants.document('doc_123')),
+            statusCode: 404,
+          ),
         ),
       );
 
-      final result = await apiClient.searchDocuments(
-        const DocumentSearchRequestModel(query: 'failing query'),
+      final result = await apiClient.deleteDocument('doc_123');
+
+      expect(result, isFalse);
+    });
+
+    test('rethrows exception when throwOnError is true', () async {
+      when(() => mockDio.delete(ApiConstants.document('doc_123'))).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: ApiConstants.document('doc_123')),
+          type: DioExceptionType.connectionError,
+        ),
       );
 
-      expect(result.query, 'failing query');
-      expect(result.documents, isEmpty);
+      expect(
+        () => apiClient.deleteDocument('doc_123', throwOnError: true),
+        throwsA(isA<DioException>()),
+      );
+    });
+
+    test('deleteDocuments deletes batch concurrently and returns succeeded ids',
+        () async {
+      when(() => mockDio.delete(ApiConstants.document('doc_1'))).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: ApiConstants.document('doc_1')),
+          statusCode: 200,
+        ),
+      );
+      when(() => mockDio.delete(ApiConstants.document('doc_2'))).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: ApiConstants.document('doc_2')),
+          statusCode: 200,
+        ),
+      );
+
+      final results = await apiClient.deleteDocuments(['doc_1', 'doc_2']);
+
+      expect(results, containsAll(['doc_1', 'doc_2']));
+      verify(() => mockDio.delete(ApiConstants.document('doc_1'))).called(1);
+      verify(() => mockDio.delete(ApiConstants.document('doc_2'))).called(1);
     });
   });
 }

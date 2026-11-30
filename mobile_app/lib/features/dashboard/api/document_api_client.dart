@@ -4,7 +4,6 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/network/dio_client.dart';
 import '../models/dashboard_metrics_model.dart';
 import '../models/document_response_model.dart';
-import '../models/document_search_model.dart';
 
 /// API Client for dashboard document operations using global DioClient.
 class DocumentApiClient {
@@ -54,31 +53,40 @@ class DocumentApiClient {
     );
   }
 
-  Future<DocumentSearchResponseModel> searchDocuments(
-    DocumentSearchRequestModel request,
-  ) async {
+  /// Deletes a document by [documentId] via DELETE /api/v1/documents/{document_id}.
+  Future<bool> deleteDocument(
+    String documentId, {
+    bool throwOnError = false,
+  }) async {
     if (networkDelay > Duration.zero) {
       await Future.delayed(networkDelay);
     }
+    final path = ApiConstants.document(documentId);
     try {
-      final response = await _dio.post(
-        ApiConstants.searchDocuments,
-        data: request.toJson(),
-      );
-      if (response.statusCode == 200 && response.data != null) {
-        return DocumentSearchResponseModel.fromJson(
-          response.data as Map<String, dynamic>,
-        );
-      }
-    } catch (_) {
-      return DocumentSearchResponseModel(
-        query: request.query,
-        documents: [],
-      );
+      final response = await _dio.delete(path);
+      return response.statusCode == 200 ||
+          response.statusCode == 204 ||
+          response.statusCode == 202;
+    } catch (e) {
+      if (throwOnError) rethrow;
+      return false;
     }
-    return DocumentSearchResponseModel(
-      query: request.query,
-      documents: [],
+  }
+
+  /// Deletes multiple documents concurrently.
+  Future<List<String>> deleteDocuments(
+    List<String> documentIds, {
+    bool throwOnError = false,
+  }) async {
+    final deleted = <String>[];
+    await Future.wait(
+      documentIds.map((id) async {
+        final success = await deleteDocument(id, throwOnError: throwOnError);
+        if (success) {
+          deleted.add(id);
+        }
+      }),
     );
+    return deleted;
   }
 }
