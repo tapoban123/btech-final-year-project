@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../../core/utils/app_snackbar.dart';
 import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../dashboard/blocs/dashboard_bloc.dart';
 import '../../../dashboard/repository/models/document_item.dart';
@@ -163,12 +164,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _handleBatchShare(int count) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Sharing $count file(s)...'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    AppSnackBar.showInfo(context, 'Sharing $count file(s)...');
   }
 
   Future<void> _confirmBatchDelete(int count) async {
@@ -223,12 +219,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 title: const Text('Share Document'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Sharing ${item.title}...'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
+                  AppSnackBar.showInfo(context, 'Sharing ${item.title}...');
                 },
               ),
               ListTile(

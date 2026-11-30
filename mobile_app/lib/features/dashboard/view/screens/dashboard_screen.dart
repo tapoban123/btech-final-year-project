@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_snackbar.dart';
 import '../../../chat/blocs/chat_bloc.dart';
 import '../../../chat/view/screens/chat_screen.dart';
 import '../../../documents/cubits/document_deletion_cubit.dart';
@@ -132,22 +133,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           } catch (_) {}
 
           final count = state.lastDeletedIds.length;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                count == 1 ? 'Document deleted' : 'Deleted $count file(s)',
-              ),
-              duration: const Duration(seconds: 2),
-            ),
+          AppSnackBar.showSuccess(
+            context,
+            count == 1 ? 'Document deleted' : 'Deleted $count file(s)',
           );
         } else if (state.status == DeletionStatus.failure &&
             state.errorMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Delete failed: ${state.errorMessage}'),
-              backgroundColor: AppColors.error,
-              duration: const Duration(seconds: 3),
-            ),
+          AppSnackBar.showError(
+            context,
+            'Delete failed: ${state.errorMessage}',
           );
         }
       },
@@ -178,13 +172,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           context.read<DashboardBloc>().add(const ChangeNavigationTab(2));
         },
         onShareTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Sharing ${state.selectedCount} file(s)...',
-              ),
-              duration: const Duration(seconds: 2),
-            ),
+          AppSnackBar.showInfo(
+            context,
+            'Sharing ${state.selectedCount} file(s)...',
           );
         },
         onDeleteTap: () async {

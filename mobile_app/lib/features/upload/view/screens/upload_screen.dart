@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/app_snackbar.dart';
 import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../dashboard/repository/models/document_item.dart';
 import '../../blocs/upload_bloc.dart';
@@ -78,24 +79,18 @@ class _UploadScreenState extends State<UploadScreen> {
 
         if (state.status == UploadScreenStatus.success &&
             state.hasUploadedFiles) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${state.uploadedCount} ${state.uploadedCount == 1 ? 'file' : 'files'} uploaded successfully',
-              ),
-              duration: const Duration(seconds: 2),
-            ),
+          final count = state.uploadedCount;
+          AppSnackBar.showSuccess(
+            context,
+            '$count ${count == 1 ? 'file' : 'files'} uploaded successfully',
           );
           if (Navigator.canPop(context)) {
             Navigator.pop(context, true);
           }
         } else if (state.status == UploadScreenStatus.failure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage ?? 'Upload failed'),
-              backgroundColor: AppColors.error,
-              duration: const Duration(seconds: 3),
-            ),
+          AppSnackBar.showError(
+            context,
+            state.errorMessage ?? 'Upload failed',
           );
         }
       },
@@ -146,11 +141,9 @@ class _UploadScreenState extends State<UploadScreen> {
                             context
                                 .read<UploadBloc>()
                                 .add(const StopAndSaveVoiceRecording());
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Voice Memo saved'),
-                                duration: Duration(seconds: 2),
-                              ),
+                            AppSnackBar.showSuccess(
+                              context,
+                              'Voice Memo saved',
                             );
                           },
                           onDelete: () {
@@ -433,21 +426,16 @@ class _UploadScreenState extends State<UploadScreen> {
             ? '${files.first.name} selected'
             : '$count files selected';
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            duration: const Duration(seconds: 2),
-          ),
+        AppSnackBar.showInfo(
+          context,
+          message,
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Storage or media permission is required to select files.'),
-            backgroundColor: AppColors.error,
-            duration: Duration(seconds: 3),
-          ),
+        AppSnackBar.showError(
+          context,
+          'Storage or media permission is required to select files.',
         );
       }
     }
