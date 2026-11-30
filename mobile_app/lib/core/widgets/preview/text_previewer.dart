@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/app_snackbar.dart';
 
 class TextPreviewer extends StatefulWidget {
   final String? filePath;
@@ -70,11 +71,9 @@ class _TextPreviewerState extends State<TextPreviewer> {
   void _copyToClipboard() {
     if (_content == null || _content!.isEmpty) return;
     Clipboard.setData(ClipboardData(text: _content!));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Transcription copied to clipboard'),
-        duration: Duration(seconds: 2),
-      ),
+    AppSnackBar.showSuccess(
+      context,
+      'Transcription copied to clipboard',
     );
   }
 
