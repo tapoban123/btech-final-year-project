@@ -11,6 +11,8 @@ PODS:
     - FlutterMacOS
   - record_ios (1.2.1):
     - Flutter
+  - share_plus (0.0.1):
+    - Flutter
   - whisper_plugin (0.0.1)
 
 DEPENDENCIES:
@@ -19,6 +21,7 @@ DEPENDENCIES:
   - Flutter (from `Flutter`)
   - pdfx (from `.symlinks/plugins/pdfx/darwin`)
   - record_ios (from `.symlinks/plugins/record_ios/ios`)
+  - share_plus (from `.symlinks/plugins/share_plus/ios`)
   - whisper_plugin (from `whisper_plugin`)
 
 EXTERNAL SOURCES:
@@ -32,6 +35,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/pdfx/darwin"
   record_ios:
     :path: ".symlinks/plugins/record_ios/ios"
+  share_plus:
+    :path: ".symlinks/plugins/share_plus/ios"
   whisper_plugin:
     :path: whisper_plugin
 
@@ -41,6 +46,7 @@ SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   pdfx: 824a9108791a81e400da7d1a903ab73668365072
   record_ios: 980fd386a97a35987d0fce3dfda4b26a38c90f4c
+  share_plus: eccd7beb7cea61271aeed1800e8ccb2b952c0c7f
   whisper_plugin: 2328d01b0b4db2b64982c735a8c4c05b83ec64fa
 
 PODFILE CHECKSUM: ceb1dcae8498a1439b5aacce47ecd8af2e9fe182

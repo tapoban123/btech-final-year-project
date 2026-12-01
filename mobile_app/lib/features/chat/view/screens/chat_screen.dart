@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
+import '../../../dashboard/repository/models/document_item.dart';
 import '../../../dashboard/view/widgets/dashboard_bottom_nav.dart';
 import '../../blocs/chat_bloc.dart';
 import '../../blocs/chat_event.dart';
 import '../../blocs/chat_state.dart';
 import '../../repository/models/chat_message.dart';
 import '../widgets/assistant_message_bubble.dart';
-import '../widgets/chat_header.dart';
 import '../widgets/chat_input_bar.dart';
-import '../widgets/prompt_chips_row.dart';
-import '../widgets/rag_context_strip.dart';
 import '../widgets/user_message_bubble.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/app_snackbar.dart';
@@ -20,12 +20,14 @@ class ChatScreen extends StatefulWidget {
   final bool showBottomNav;
   final VoidCallback? onBackTap;
   final bool showHeader;
+  final SharePlus? sharePlus;
 
   const ChatScreen({
     super.key,
     this.showBottomNav = true,
     this.onBackTap,
     this.showHeader = false,
+    this.sharePlus,
   });
 
   @override
@@ -68,40 +70,22 @@ class _ChatScreenState extends State<ChatScreen> {
         if (state.status == ChatStatus.success ||
             state.status == ChatStatus.sending) {
           _scrollToBottom();
+        } else if (state.status == ChatStatus.failure &&
+            state.errorMessage != null) {
+          AppSnackBar.showError(
+            context,
+            'Unable to get a response. Please try again.',
+          );
         }
       },
       builder: (context, state) {
         return Scaffold(
           backgroundColor: AppColors.surfaceContainerLowest,
-          appBar: widget.showHeader
-              ? ChatHeader(
-                  onBackTap: () {
-                    if (widget.onBackTap != null) {
-                      widget.onBackTap!();
-                    } else if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
-                    }
-                  },
-                  onManageTap: () => _showManageContextSheet(context, state),
-                )
-              : null,
+          appBar: _buildMinimalAppBar(context),
           body: SafeArea(
             child: Column(
               children: [
-                // 1. Active RAG Context Strip
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 8.0,
-                  ),
-                  child: RAGContextStrip(
-                    activeContexts: state.activeContexts,
-                    isGrounded: state.isGrounded,
-                    onContextTap: () => _showManageContextSheet(context, state),
-                  ),
-                ),
-
-                // 2. Chat Feed Area: static widget if empty, scrollable ListView if messages exist
+                // 1. Chat Feed Area: static widget if empty, scrollable ListView if messages exist
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
@@ -156,9 +140,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       vertical: 8.0,
                                     ),
                                     child: Text(
-                                      AppFormatters.formatHeaderTimestamp(
-                                        dateTime: DateTime(2026, 1, 1, 10, 24),
-                                      ),
+                                      AppFormatters.formatHeaderTimestamp(),
                                       style: AppTypography.labelSm.copyWith(
                                         color: AppColors.outline,
                                         fontWeight: FontWeight.w600,
@@ -176,6 +158,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                   else
                                     AssistantMessageBubble(
                                       message: message,
+                                      sharePlus: widget.sharePlus,
+                                      onCitationTap: (citation) =>
+                                          _openCitationPreview(
+                                              context, citation),
                                       onAccurateTap: () {
                                         context.read<ChatBloc>().add(
                                               SubmitMessageFeedback(
@@ -192,49 +178,22 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
 
-                // 3. Bottom Interactive Control Deck
+                // 2. Bottom Input Bar
                 Container(
                   color: AppColors.surfaceContainerLowest,
-                  padding: const EdgeInsets.only(top: 8.0, bottom: 8.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 10.0,
+                  ),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 480),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Quick-Action Prompt Chips
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                              vertical: 4.0,
-                            ),
-                            child: PromptChipsRow(
-                              prompts: state.quickPromptChips,
-                              onPromptTap: (prompt) {
-                                context
-                                    .read<ChatBloc>()
-                                    .add(SelectQuickPromptChip(prompt));
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-
-                          // Input Bar
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            child: ChatInputBar(
-                              controller: _inputController,
-                              isSending: state.status == ChatStatus.sending,
-                              onSend: (text) {
-                                context
-                                    .read<ChatBloc>()
-                                    .add(SendChatMessage(text));
-                              },
-                            ),
-                          ),
-                        ],
+                      child: ChatInputBar(
+                        controller: _inputController,
+                        isSending: state.status == ChatStatus.sending,
+                        onSend: (text) {
+                          context.read<ChatBloc>().add(SendChatMessage(text));
+                        },
                       ),
                     ),
                   ),
@@ -267,72 +226,105 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _showManageContextSheet(BuildContext context, ChatState state) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Active RAG Contexts (${state.activeContexts.length})',
-                style: AppTypography.titleMd.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final c in state.activeContexts)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.check_circle,
-                    color: AppColors.secondary,
-                    size: 20,
-                  ),
-                  title: Text(
-                    c.title,
-                    style: AppTypography.bodyMd.copyWith(
-                      fontWeight: FontWeight.w500,
+  PreferredSizeWidget _buildMinimalAppBar(BuildContext context) {
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
+          border: Border(
+            bottom: BorderSide(
+              color: AppColors.outlineVariant,
+              width: 1.0,
+            ),
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            child: Row(
+              children: [
+                if (widget.showHeader) ...[
+                  InkWell(
+                    onTap: () {
+                      if (widget.onBackTap != null) {
+                        widget.onBackTap!();
+                      } else if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: const SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Icon(
+                        Icons.arrow_back,
+                        color: AppColors.primaryContainer,
+                        size: 20,
+                      ),
                     ),
                   ),
-                  trailing: Text(
-                    'Active',
-                    style: AppTypography.labelSm.copyWith(
-                      color: AppColors.secondary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  const SizedBox(width: 8),
+                ],
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryContainer,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(
-                    'Done',
-                    style: AppTypography.labelLg.copyWith(
-                      color: AppColors.onPrimary,
-                    ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    size: 16,
+                    color: Colors.white,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Text(
+                  'AI Chat',
+                  style: AppTypography.titleMd.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  void _openCitationPreview(BuildContext context, CitationItem citation) {
+    final primaryUrl = citation.url?.trim();
+    final transcriptUrl = citation.transcriptionUrl?.trim();
+
+    if (primaryUrl != null && primaryUrl.isNotEmpty) {
+      FilePreviewScreen.push(
+        context,
+        title: citation.title,
+        type: citation.type,
+        url: primaryUrl,
+      );
+      return;
+    }
+
+    if (transcriptUrl != null && transcriptUrl.isNotEmpty) {
+      FilePreviewScreen.push(
+        context,
+        title: '${citation.title} (Transcript)',
+        type: DocumentType.docx,
+        url: transcriptUrl,
+      );
+      return;
+    }
+
+    AppSnackBar.showInfo(
+      context,
+      'Preview URL is unavailable for ${citation.title}',
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:mobile_app/features/chat/repository/models/chat_message.dart';
 import 'package:mobile_app/features/chat/view/widgets/assistant_message_bubble.dart';
 import 'package:mobile_app/features/chat/view/widgets/chat_header.dart';
@@ -9,8 +10,15 @@ import 'package:mobile_app/features/chat/view/widgets/prompt_chips_row.dart';
 import 'package:mobile_app/features/chat/view/widgets/rag_context_strip.dart';
 import 'package:mobile_app/features/chat/view/widgets/user_message_bubble.dart';
 import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
+import 'package:share_plus/share_plus.dart';
+
+class MockSharePlus extends Mock implements SharePlus {}
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(ShareParams(text: 'fallback'));
+  });
+
   group('Chat Component Widget Tests', () {
     testWidgets('ChatHeader renders back button and title and triggers callbacks',
         (tester) async {
@@ -114,12 +122,121 @@ void main() {
       );
 
       expect(find.text('OmniDoc AI'), findsOneWidget);
-      expect(find.text('Analysis output:'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().contains('Analysis output:'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Share'), findsOneWidget);
 
       await tester.tap(find.text('Share'));
       expect(shareTapped, isTrue);
+    });
+
+    testWidgets(
+        'AssistantMessageBubble formats bullet lists and triggers onCitationTap for matched resource URLs',
+        (tester) async {
+      CitationItem? tappedCitation;
+
+      const assistantMsg = ChatMessage(
+        id: 'a2',
+        sender: MessageSender.assistant,
+        content:
+            'Based on the provided context:\n* A tabby and white coat pattern [cat-image.jpg, p. 1].\n* Greenish-brown eyes.',
+        timestamp: 'Just now',
+        citations: [
+          CitationItem(
+            documentId: 'cat_1',
+            title: 'cat-image.jpg',
+            reference: 'p.1',
+            type: DocumentType.image,
+            url: 'https://cdn.example.com/cat-image.jpg',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AssistantMessageBubble(
+                message: assistantMsg,
+                onCitationTap: (c) => tappedCitation = c,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Sources:'), findsOneWidget);
+      expect(find.text('cat-image.jpg'), findsOneWidget);
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('A tabby and white coat pattern') &&
+              !w.text.toPlainText().trimLeft().startsWith('* '),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('cat-image.jpg'));
+      expect(tappedCitation?.url, 'https://cdn.example.com/cat-image.jpg');
+    });
+
+    testWidgets(
+        'AssistantMessageBubble shares formatted response and sources via SharePlus',
+        (tester) async {
+      final mockSharePlus = MockSharePlus();
+      ShareParams? capturedParams;
+      when(() => mockSharePlus.share(any())).thenAnswer((invocation) async {
+        capturedParams = invocation.positionalArguments.first as ShareParams;
+        return const ShareResult('shared', ShareResultStatus.success);
+      });
+
+      const assistantMsg = ChatMessage(
+        id: 'a3',
+        sender: MessageSender.assistant,
+        content: 'The kitten has a tabby coat.',
+        timestamp: 'Just now',
+        citations: [
+          CitationItem(
+            documentId: 'cat_1',
+            title: 'cat-image.jpg',
+            reference: 'p.1',
+            type: DocumentType.image,
+            url: 'https://cdn.example.com/cat-image.jpg',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AssistantMessageBubble(
+              message: assistantMsg,
+              sharePlus: mockSharePlus,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+
+      verify(() => mockSharePlus.share(any())).called(1);
+      expect(capturedParams?.text, contains('The kitten has a tabby coat.'));
+      expect(
+        capturedParams?.text,
+        contains(
+          '• cat-image.jpg (p.1) — https://cdn.example.com/cat-image.jpg',
+        ),
+      );
+      expect(capturedParams?.subject, 'OmniDoc AI Response');
+      expect(capturedParams?.sharePositionOrigin, isNotNull);
     });
 
     testWidgets('GroundingCitationCard renders citation badge and title',

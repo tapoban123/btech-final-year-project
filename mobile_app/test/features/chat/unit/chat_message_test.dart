@@ -17,7 +17,10 @@ void main() {
       );
 
       expect(c1, equals(c2));
-      expect(c1.props, ['File.pdf', 'p.4', DocumentType.pdf]);
+      expect(
+        c1.props,
+        ['', 'File.pdf', 'p.4', DocumentType.pdf, null, null],
+      );
     });
 
     test('SynthesisPoint equality and props', () {

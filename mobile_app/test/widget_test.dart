@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mobile_app/features/chat/repository/chat_repository.dart';
+import 'package:mobile_app/features/chat/repository/models/chat_message.dart';
 import 'package:mobile_app/features/chat/view/screens/chat_screen.dart';
 import 'package:mobile_app/features/dashboard/repository/document_repository.dart';
 import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
@@ -9,8 +11,11 @@ import 'package:mobile_app/main.dart';
 
 class MockDocumentRepository extends Mock implements IDocumentRepository {}
 
+class MockChatRepository extends Mock implements IChatRepository {}
+
 void main() {
   late MockDocumentRepository mockDocRepo;
+  late MockChatRepository mockChatRepo;
 
   final testDocuments = [
     const DocumentItem(
@@ -57,9 +62,23 @@ void main() {
         confidencePercentage: 99.0,
       ),
     );
+    mockChatRepo = MockChatRepository();
+    when(() => mockChatRepo.getChatHistory()).thenAnswer((_) async => []);
+    when(() => mockChatRepo.getActiveContexts()).thenAnswer((_) async => []);
+    when(() => mockChatRepo.sendQuery(any(), any())).thenAnswer(
+      (_) async => const ChatMessage(
+        id: 'ai_1',
+        sender: MessageSender.assistant,
+        content: 'Here are the findings.',
+        timestamp: 'Just now',
+      ),
+    );
   });
 
-  Widget buildTestApp() => OmniDocApp(documentRepository: mockDocRepo);
+  Widget buildTestApp() => OmniDocApp(
+        documentRepository: mockDocRepo,
+        chatRepository: mockChatRepo,
+      );
 
   testWidgets('Dashboard loads and displays OmniDoc header and library',
       (WidgetTester tester) async {
@@ -183,15 +202,12 @@ void main() {
     await tester.tap(chatTab);
     await tester.pumpAndSettle();
 
-    // Verify Chat Screen Header elements
-    expect(find.text('Manage'), findsOneWidget);
-
-    // Verify Active RAG Context Strip
-    expect(find.text('3 Active Contexts'), findsOneWidget);
-    expect(find.byIcon(Icons.tune), findsOneWidget);
-
-    // Verify Prompt Chips & Input
-    expect(find.text('Summarize these docs'), findsOneWidget);
+    // Verify minimalist Chat Screen AppBar & clean empty state
+    expect(find.text('AI Chat'), findsOneWidget);
+    expect(find.text('Manage'), findsNothing);
+    expect(find.text('3 Active Contexts'), findsNothing);
+    expect(find.text('Summarize these docs'), findsNothing);
+    expect(find.text('Start a conversation'), findsOneWidget);
     expect(
       find.text('Ask a question...'),
       findsOneWidget,
@@ -213,7 +229,9 @@ void main() {
     // Verify AI response arrives
     expect(
       find.byWidgetPredicate(
-        (w) => w is RichText && w.text.toPlainText().contains('Key Finding'),
+        (w) =>
+            w is RichText &&
+            w.text.toPlainText().contains('Here are the findings.'),
       ),
       findsOneWidget,
     );
