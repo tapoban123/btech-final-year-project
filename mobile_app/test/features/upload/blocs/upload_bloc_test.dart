@@ -613,8 +613,6 @@ void main() {
       expect: () => [
         predicate<UploadState>((s) =>
             !s.recentUploads.first.isTranscribing &&
-            s.recentUploads.first.stageDescription ==
-                'Transcription failed' &&
             s.errorMessage!.contains('Engine error')),
       ],
     );

@@ -114,7 +114,7 @@ void main() {
     });
 
     testWidgets(
-        'RecentUploadsCard renders circular progress indicator when isTranscribing is true',
+        'RecentUploadsCard renders wide bottom button with centered loader when isTranscribing is true and hides status text',
         (tester) async {
       const items = [
         UploadItem(
@@ -136,12 +136,22 @@ void main() {
       );
 
       expect(find.text('Voice_Note.wav'), findsOneWidget);
-      expect(find.text('Transcribing audio...'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Transcribing audio...'), findsNothing);
+      final bottomButton =
+          find.byKey(const Key('transcription_button_audio_1'));
+      expect(bottomButton, findsOneWidget);
+      expect(
+        find.descendant(
+          of: bottomButton,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('View Transcription'), findsNothing);
     });
 
     testWidgets(
-        'RecentUploadsCard renders Transcription button when transcriptionFilePath is present',
+        'RecentUploadsCard renders wide View Transcription button when transcriptionFilePath is present',
         (tester) async {
       const items = [
         UploadItem(
@@ -164,9 +174,54 @@ void main() {
       );
 
       expect(find.text('Voice_Note.wav'), findsOneWidget);
-      expect(find.text('Transcription'), findsOneWidget);
-      expect(find.byKey(const Key('transcription_button_audio_2')),
-          findsOneWidget);
+      expect(find.text('150 KB'), findsOneWidget);
+      expect(find.text('View Transcription'), findsOneWidget);
+      final bottomButton =
+          find.byKey(const Key('transcription_button_audio_2'));
+      expect(bottomButton, findsOneWidget);
+      expect(
+        find.descendant(
+          of: bottomButton,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+        'RecentUploadsCard hides status and progress texts across document rows',
+        (tester) async {
+      const items = [
+        UploadItem(
+          id: 'doc_uploading',
+          title: 'Report.pdf',
+          type: DocumentType.pdf,
+          stageDescription: 'Uploading 45%...',
+          status: UploadProcessingStatus.processing,
+          fileSize: 1048576,
+          progress: 0.45,
+        ),
+        UploadItem(
+          id: 'doc_done',
+          title: 'Image.png',
+          type: DocumentType.image,
+          stageDescription: 'Uploaded',
+          status: UploadProcessingStatus.completed,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: RecentUploadsCard(uploads: items),
+          ),
+        ),
+      );
+
+      expect(find.text('Report.pdf'), findsOneWidget);
+      expect(find.text('1 MB'), findsOneWidget);
+      expect(find.text('Uploading 45%...'), findsNothing);
+      expect(find.text('Uploaded'), findsNothing);
     });
 
     testWidgets('RecentUploadsCard triggers onRemoveItem when delete icon is tapped',
