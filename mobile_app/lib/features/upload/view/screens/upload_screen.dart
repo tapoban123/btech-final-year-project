@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/preview/file_preview_modal.dart';
+import '../../../../core/utils/app_snackbar.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../dashboard/repository/models/document_item.dart';
 import '../../blocs/upload_bloc.dart';
 import '../../blocs/upload_event.dart';
 import '../../blocs/upload_state.dart';
 import '../../services/file_picker_service.dart';
+import '../widgets/model_download_dialog.dart';
 import '../widgets/recent_uploads_card.dart';
 import '../widgets/upload_action_cards.dart';
 import '../widgets/upload_header.dart';
@@ -29,6 +31,8 @@ class UploadScreen extends StatefulWidget {
 }
 
 class _UploadScreenState extends State<UploadScreen> {
+  bool _isDownloadDialogShowing = false;
+
   @override
   void initState() {
     super.initState();
@@ -40,42 +44,68 @@ class _UploadScreenState extends State<UploadScreen> {
     return BlocConsumer<UploadBloc, UploadState>(
       listenWhen: (prev, curr) =>
           (prev.isUploading && !curr.isUploading) ||
+          (prev.isDownloadingModel != curr.isDownloadingModel) ||
           (curr.status == UploadScreenStatus.failure &&
               curr.errorMessage != null &&
               prev.errorMessage != curr.errorMessage),
       listener: (context, state) {
-        if (state.status == UploadScreenStatus.success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${state.recentUploads.length} files uploaded successfully',
-              ),
-              duration: const Duration(seconds: 2),
+        // Handle Model Download Dialog presentation & updates
+        if (state.isDownloadingModel && !_isDownloadDialogShowing) {
+          _isDownloadDialogShowing = true;
+          showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => BlocBuilder<UploadBloc, UploadState>(
+              buildWhen: (prev, curr) =>
+                  prev.modelDownloadProgress != curr.modelDownloadProgress ||
+                  prev.modelBytesReceived != curr.modelBytesReceived,
+              builder: (ctx, dialogState) {
+                return ModelDownloadDialog(
+                  progress: dialogState.modelDownloadProgress,
+                  bytesReceived: dialogState.modelBytesReceived,
+                  totalBytes: dialogState.modelTotalBytes,
+                );
+              },
             ),
+          ).then((_) {
+            _isDownloadDialogShowing = false;
+          });
+        } else if (!state.isDownloadingModel && _isDownloadDialogShowing) {
+          _isDownloadDialogShowing = false;
+          if (Navigator.of(context, rootNavigator: true).canPop()) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+        }
+
+        if (state.status == UploadScreenStatus.success &&
+            state.hasUploadedFiles) {
+          final count = state.uploadedCount;
+          AppSnackBar.showSuccess(
+            context,
+            '$count ${count == 1 ? 'file' : 'files'} uploaded successfully',
           );
           if (Navigator.canPop(context)) {
-            Navigator.pop(context);
+            Navigator.pop(context, true);
           }
         } else if (state.status == UploadScreenStatus.failure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage ?? 'Upload failed'),
-              backgroundColor: AppColors.error,
-              duration: const Duration(seconds: 3),
-            ),
+          AppSnackBar.showError(
+            context,
+            state.errorMessage ?? 'Upload failed',
           );
         }
       },
       builder: (context, state) {
-        return Scaffold(
-          backgroundColor: AppColors.surfaceContainerLowest,
-          appBar: UploadHeader(
-            onBackTap: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-          ),
+        return PopScope(
+          canPop: true,
+          child: Scaffold(
+            backgroundColor: AppColors.surfaceContainerLowest,
+            appBar: UploadHeader(
+              onBackTap: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context, false);
+                }
+              },
+            ),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -111,11 +141,9 @@ class _UploadScreenState extends State<UploadScreen> {
                             context
                                 .read<UploadBloc>()
                                 .add(const StopAndSaveVoiceRecording());
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Voice Memo saved'),
-                                duration: Duration(seconds: 2),
-                              ),
+                            AppSnackBar.showSuccess(
+                              context,
+                              'Voice Memo saved',
                             );
                           },
                           onDelete: () {
@@ -138,7 +166,7 @@ class _UploadScreenState extends State<UploadScreen> {
                                 .add(RemoveUploadItem(itemId));
                           },
                           onPreviewItem: (item) {
-                            FilePreviewModal.show(
+                            FilePreviewScreen.push(
                               context,
                               title: item.title,
                               type: item.type,
@@ -239,10 +267,11 @@ class _UploadScreenState extends State<UploadScreen> {
               ),
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 
   Future<void> _handleFileUpload(BuildContext context) async {
     final option = await showModalBottomSheet<_PickerOption>(
@@ -397,21 +426,16 @@ class _UploadScreenState extends State<UploadScreen> {
             ? '${files.first.name} selected'
             : '$count files selected';
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            duration: const Duration(seconds: 2),
-          ),
+        AppSnackBar.showInfo(
+          context,
+          message,
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Storage or media permission is required to select files.'),
-            backgroundColor: AppColors.error,
-            duration: Duration(seconds: 3),
-          ),
+        AppSnackBar.showError(
+          context,
+          'Storage or media permission is required to select files.',
         );
       }
     }

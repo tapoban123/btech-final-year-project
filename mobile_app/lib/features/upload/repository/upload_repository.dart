@@ -1,5 +1,7 @@
+import '../../../core/utils/app_formatters.dart';
 import '../../dashboard/repository/models/document_item.dart';
 import '../api/upload_api_client.dart';
+import '../models/upload_response_model.dart';
 import 'models/upload_item.dart';
 
 abstract class IUploadRepository {
@@ -9,6 +11,11 @@ abstract class IUploadRepository {
     DocumentType type, {
     String? filePath,
     int? fileSize,
+    void Function(int sent, int total)? onProgress,
+  });
+  Future<List<UploadItem>> uploadBatch(
+    List<UploadItem> items, {
+    void Function(int sent, int total)? onProgress,
   });
   Future<UploadItem> saveVoiceMemo(int durationSeconds);
 }
@@ -21,8 +28,8 @@ class UploadRepository implements IUploadRepository {
 
   @override
   Future<List<UploadItem>> getRecentUploads() async {
-    final rawList = await _apiClient.getRecentUploadsRaw();
-    return rawList.map((item) => _mapToUploadItem(item)).toList();
+    final list = await _apiClient.getRecentUploads();
+    return list.map(_mapUploadResponseToUploadItem).toList();
   }
 
   @override
@@ -31,58 +38,106 @@ class UploadRepository implements IUploadRepository {
     DocumentType type, {
     String? filePath,
     int? fileSize,
+    void Function(int sent, int total)? onProgress,
   }) async {
-    final raw = await _apiClient.uploadFileRaw(filename, type.name);
-    final item = _mapToUploadItem(raw);
+    final model = await _apiClient.uploadFile(
+      filename,
+      type.name,
+      filePath: filePath,
+      onSendProgress: onProgress,
+    );
+    final item = _mapUploadResponseToUploadItem(model);
     return item.copyWith(filePath: filePath, fileSize: fileSize);
   }
 
   @override
-  Future<UploadItem> saveVoiceMemo(int durationSeconds) async {
-    final raw = await _apiClient.saveVoiceMemoRaw(durationSeconds);
-    return _mapToUploadItem(raw);
+  Future<List<UploadItem>> uploadBatch(
+    List<UploadItem> items, {
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    final entries = items.map((item) => (
+      filename: item.title,
+      filePath: item.filePath,
+      fileType: item.type.name,
+    )).toList();
+
+    final results = await _apiClient.uploadFiles(
+      entries,
+      onSendProgress: onProgress,
+    );
+    final resultMap = {for (final r in results) r.filename: r};
+
+    return items.map((item) {
+      final res = resultMap[item.title];
+      if (res != null) {
+        final mapped = _mapUploadResponseToUploadItem(res);
+        return mapped.copyWith(filePath: item.filePath, fileSize: item.fileSize);
+      }
+      return item.copyWith(status: UploadProcessingStatus.completed);
+    }).toList();
   }
 
-  UploadItem _mapToUploadItem(Map<String, dynamic> raw) {
-    final typeStr = raw['type'] as String? ?? 'pdf';
-    final DocumentType docType;
-    switch (typeStr) {
-      case 'image':
-        docType = DocumentType.image;
-        break;
-      case 'audio':
-        docType = DocumentType.audio;
-        break;
-      case 'docx':
-        docType = DocumentType.docx;
-        break;
-      case 'pdf':
-      default:
-        docType = DocumentType.pdf;
-        break;
-    }
+  @override
+  Future<UploadItem> saveVoiceMemo(int durationSeconds) async {
+    final memo = await _apiClient.saveVoiceMemo(durationSeconds);
+    return UploadItem(
+      id: memo.id,
+      title: memo.title,
+      type: DocumentType.audio,
+      stageDescription: memo.stageDescription,
+      status: _mapStatus(memo.status),
+    );
+  }
 
-    final statusStr = raw['status'] as String? ?? 'processing';
-    final UploadProcessingStatus status;
-    switch (statusStr) {
+  UploadItem _mapUploadResponseToUploadItem(DocumentUploadResponseModel model) {
+    final sizeDesc = model.sizeBytes > 0
+        ? AppFormatters.formatBytes(model.sizeBytes)
+        : model.message;
+    return UploadItem(
+      id: model.resolvedId.isNotEmpty
+          ? model.resolvedId
+          : 'up_${DateTime.now().millisecondsSinceEpoch}',
+      title: model.filename,
+      type: _inferDocType(model.filename, model.contentType),
+      stageDescription: sizeDesc,
+      status: _mapStatus(model.status),
+      fileSize: model.sizeBytes > 0 ? model.sizeBytes : null,
+    );
+  }
+
+  DocumentType _inferDocType(String filename, String contentType) {
+    final lower = filename.toLowerCase();
+    if (contentType.startsWith('image/') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.webp')) {
+      return DocumentType.image;
+    }
+    if (contentType.startsWith('audio/') ||
+        lower.endsWith('.mp3') ||
+        lower.endsWith('.wav') ||
+        lower.endsWith('.m4a')) {
+      return DocumentType.audio;
+    }
+    if (lower.endsWith('.docx') || lower.endsWith('.doc')) {
+      return DocumentType.docx;
+    }
+    return DocumentType.pdf;
+  }
+
+  UploadProcessingStatus _mapStatus(String statusStr) {
+    switch (statusStr.toLowerCase()) {
       case 'completed':
-        status = UploadProcessingStatus.completed;
-        break;
+      case 'uploaded':
+        return UploadProcessingStatus.completed;
       case 'failed':
-        status = UploadProcessingStatus.failed;
-        break;
+        return UploadProcessingStatus.failed;
+      case 'queued':
+        return UploadProcessingStatus.queued;
       case 'processing':
       default:
-        status = UploadProcessingStatus.processing;
-        break;
+        return UploadProcessingStatus.processing;
     }
-
-    return UploadItem(
-      id: raw['id'] as String,
-      title: raw['title'] as String,
-      type: docType,
-      stageDescription: raw['stageDescription'] as String? ?? '',
-      status: status,
-    );
   }
 }

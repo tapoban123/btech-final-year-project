@@ -46,6 +46,13 @@ void main() {
       expect(updated.statusTag, 'Parsed');
       expect(updated.isStatusHighlighted, isTrue);
       expect(updated.title, 'Doc.pdf');
+
+      final withUrl = original.copyWith(
+        cloudinaryUrl: 'https://cloudinary.com/test.pdf',
+        filePath: '/data/user/0/cache/test.pdf',
+      );
+      expect(withUrl.cloudinaryUrl, 'https://cloudinary.com/test.pdf');
+      expect(withUrl.filePath, '/data/user/0/cache/test.pdf');
     });
 
     test('DashboardMetrics equality and properties', () {

@@ -17,6 +17,9 @@ class UploadItem extends Equatable {
   final double? progress;
   final String? filePath;
   final int? fileSize;
+  final bool isTranscribing;
+  final String? transcriptionFilePath;
+  final String? transcriptionText;
 
   const UploadItem({
     required this.id,
@@ -27,6 +30,9 @@ class UploadItem extends Equatable {
     this.progress,
     this.filePath,
     this.fileSize,
+    this.isTranscribing = false,
+    this.transcriptionFilePath,
+    this.transcriptionText,
   });
 
   UploadItem copyWith({
@@ -38,6 +44,9 @@ class UploadItem extends Equatable {
     double? progress,
     String? filePath,
     int? fileSize,
+    bool? isTranscribing,
+    String? transcriptionFilePath,
+    String? transcriptionText,
   }) {
     return UploadItem(
       id: id ?? this.id,
@@ -48,6 +57,10 @@ class UploadItem extends Equatable {
       progress: progress ?? this.progress,
       filePath: filePath ?? this.filePath,
       fileSize: fileSize ?? this.fileSize,
+      isTranscribing: isTranscribing ?? this.isTranscribing,
+      transcriptionFilePath:
+          transcriptionFilePath ?? this.transcriptionFilePath,
+      transcriptionText: transcriptionText ?? this.transcriptionText,
     );
   }
 
@@ -61,5 +74,8 @@ class UploadItem extends Equatable {
         progress,
         filePath,
         fileSize,
+        isTranscribing,
+        transcriptionFilePath,
+        transcriptionText,
       ];
 }

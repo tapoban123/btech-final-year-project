@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/app_snackbar.dart';
 import '../../repository/models/chat_message.dart';
 
 class AssistantMessageBubble extends StatelessWidget {
@@ -100,11 +101,9 @@ class AssistantMessageBubble extends StatelessWidget {
                   label: 'Copy',
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: message.content));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Response copied to clipboard'),
-                        duration: Duration(seconds: 1),
-                      ),
+                    AppSnackBar.showSuccess(
+                      context,
+                      'Response copied to clipboard',
                     );
                     onCopyTap?.call();
                   },
@@ -119,11 +118,9 @@ class AssistantMessageBubble extends StatelessWidget {
                     } else if (onExportTap != null) {
                       onExportTap!();
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Sharing response...'),
-                          duration: Duration(seconds: 2),
-                        ),
+                      AppSnackBar.showInfo(
+                        context,
+                        'Sharing response...',
                       );
                     }
                   },

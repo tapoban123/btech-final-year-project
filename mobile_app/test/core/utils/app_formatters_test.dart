@@ -66,5 +66,15 @@ void main() {
       expect(AppFormatters.formatFileSizeInMb(1.8), '1.8 MB');
       expect(AppFormatters.formatFileSizeInMb(8.0), '8 MB');
     });
+
+    test('formatBytes dynamically formats bytes, KBs, and MBs', () {
+      expect(AppFormatters.formatBytes(512), '512 B');
+      expect(AppFormatters.formatBytes(1023), '1023 B');
+      expect(AppFormatters.formatBytes(1024), '1 KB');
+      expect(AppFormatters.formatBytes(2048), '2 KB');
+      expect(AppFormatters.formatBytes(1536), '1.5 KB');
+      expect(AppFormatters.formatBytes(1048576), '1 MB');
+      expect(AppFormatters.formatBytes(2621440), '2.5 MB');
+    });
   });
 }

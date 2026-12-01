@@ -10,6 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile, status
 
 from models.document import (
     MULTI_FILE_UPLOAD_OPENAPI_EXTRA,
+    AudioDocumentUploadResponse,
     DocumentsResponse,
     DocumentMetadata,
     DocumentBatchUploadResponse,
@@ -33,7 +34,18 @@ cloudinary_storage = CloudinaryStorage()
 logger = logging.getLogger(__name__)
 MAX_PDF_SIZE = int(os.getenv("MAX_PDF_SIZE_MB", "25")) * 1024 * 1024
 MAX_IMAGE_SIZE = int(os.getenv("MAX_IMAGE_SIZE_MB", "10")) * 1024 * 1024
+MAX_AUDIO_SIZE = int(os.getenv("MAX_AUDIO_SIZE_MB", "50")) * 1024 * 1024
+MAX_TXT_SIZE = int(os.getenv("MAX_TXT_SIZE_MB", "5")) * 1024 * 1024
 IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
+AUDIO_MIME_BY_EXT = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".m4a": "audio/m4a",
+    ".aac": "audio/aac",
+    ".ogg": "audio/ogg",
+    ".flac": "audio/flac",
+}
 USER_ID = os.getenv("DUMMY_USER_ID", "local-test-user")
 
 
@@ -455,6 +467,239 @@ def _process_image_sync(
 
 
 @router.post(
+    "/documents/upload/audio",
+    response_model=AudioDocumentUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_audio_document(
+    audio_file: UploadFile = File(
+        ...,
+        description="Audio file (mp3, wav, m4a, aac, ogg, flac).",
+    ),
+    transcription_file: UploadFile = File(
+        ...,
+        description="Plain text transcription file (.txt).",
+    ),
+) -> AudioDocumentUploadResponse:
+    """Upload an audio file and its transcription text file.
+
+    - Audio file is uploaded to Cloudinary as resource_type='video' (for streaming playback).
+    - Transcription file is uploaded to Cloudinary as resource_type='raw'.
+    - Transcription text is chunked and embedded in Pinecone via RAG pipeline.
+    - Dual file references are stored in Supabase under a single unified audio document.
+    """
+    audio_filename = audio_file.filename or ""
+    audio_suffix = Path(audio_filename).suffix.lower()
+    audio_content_type = audio_file.content_type or ""
+
+    if audio_suffix not in AUDIO_EXTENSIONS and not audio_content_type.startswith("audio/"):
+        raise _error(
+            "INVALID_AUDIO_FORMAT",
+            f"Unsupported audio format. Supported formats: {', '.join(sorted(AUDIO_EXTENSIONS))}",
+            400,
+        )
+
+    txt_filename = transcription_file.filename or ""
+    txt_suffix = Path(txt_filename).suffix.lower()
+    txt_content_type = transcription_file.content_type or ""
+
+    if txt_suffix != ".txt" and txt_content_type not in ("text/plain", "application/octet-stream", ""):
+        raise _error(
+            "INVALID_TRANSCRIPTION_FORMAT",
+            "Transcription file must be a .txt plain text file",
+            400,
+        )
+
+    try:
+        audio_bytes = await audio_file.read()
+    except Exception as exc:
+        logger.exception("[UPLOAD_AUDIO] failed reading audio bytes: %s", exc)
+        raise _error("READ_AUDIO_FAILED", f"Could not read audio file: {exc}", 400) from exc
+    finally:
+        await audio_file.close()
+
+    try:
+        txt_bytes = await transcription_file.read()
+    except Exception as exc:
+        logger.exception("[UPLOAD_AUDIO] failed reading transcription bytes: %s", exc)
+        raise _error("READ_TXT_FAILED", f"Could not read transcription file: {exc}", 400) from exc
+    finally:
+        await transcription_file.close()
+
+    if len(audio_bytes) == 0:
+        raise _error("EMPTY_AUDIO_FILE", "The uploaded audio file is empty", 400)
+    if len(audio_bytes) > MAX_AUDIO_SIZE:
+        raise _error("AUDIO_TOO_LARGE", "The audio file exceeds the configured size limit", 400)
+
+    if len(txt_bytes) == 0:
+        raise _error("EMPTY_TRANSCRIPTION_FILE", "The transcription text file is empty", 400)
+    if len(txt_bytes) > MAX_TXT_SIZE:
+        raise _error("TXT_TOO_LARGE", "The transcription file exceeds the configured size limit", 400)
+
+    effective_audio_mime = (
+        audio_content_type
+        if audio_content_type.startswith("audio/")
+        else AUDIO_MIME_BY_EXT.get(audio_suffix, "audio/mpeg")
+    )
+
+    return await asyncio.to_thread(
+        _process_audio_sync,
+        audio_filename=Path(audio_filename).name,
+        audio_content_type=effective_audio_mime,
+        audio_bytes=audio_bytes,
+        txt_filename=Path(txt_filename).name,
+        txt_bytes=txt_bytes,
+    )
+
+
+def _process_audio_sync(
+    audio_filename: str,
+    audio_content_type: str,
+    audio_bytes: bytes,
+    txt_filename: str,
+    txt_bytes: bytes,
+) -> AudioDocumentUploadResponse:
+    document_id = str(uuid4())
+    audio_public_id = f"{document_id}_audio"
+    txt_public_id = f"{document_id}_transcript"
+    audio_size_bytes = len(audio_bytes)
+
+    logger.info(
+        "[UPLOAD_AUDIO] processing: doc_id=%s audio=%r (%d bytes) txt=%r (%d bytes)",
+        document_id,
+        audio_filename,
+        audio_size_bytes,
+        txt_filename,
+        len(txt_bytes),
+    )
+
+    audio_uploaded = False
+    txt_uploaded = False
+    metadata_saved = False
+    rag_indexed = False
+
+    try:
+        # 1. Upload Audio to Cloudinary as resource_type='video'
+        cloudinary_audio = cloudinary_storage.upload(
+            audio_bytes,
+            public_id=audio_public_id,
+            content_type=audio_content_type,
+            resource_type="video",
+            context={
+                "document_id": document_id,
+                "original_filename": audio_filename,
+                "content_type": audio_content_type,
+            },
+            tags=["document", "audio"],
+        )
+        audio_uploaded = True
+        audio_url = cloudinary_audio.get("secure_url") or cloudinary_audio.get("url")
+
+        # 2. Upload Transcription to Cloudinary as resource_type='raw'
+        cloudinary_txt = cloudinary_storage.upload(
+            txt_bytes,
+            public_id=txt_public_id,
+            content_type="text/plain",
+            resource_type="raw",
+            context={
+                "document_id": document_id,
+                "original_filename": txt_filename,
+                "parent_audio": audio_filename,
+            },
+            tags=["document", "transcription"],
+        )
+        txt_uploaded = True
+        txt_url = cloudinary_txt.get("secure_url") or cloudinary_txt.get("url")
+
+        # 3. Save Supabase metadata with dual URLs
+        metadata = {
+            "id": document_id,
+            "document_id": document_id,
+            "user_id": USER_ID,
+            "original_filename": audio_filename,
+            "stored_filename": None,
+            "content_type": audio_content_type,
+            "size_bytes": audio_size_bytes,
+            "status": "processing",
+            "cloudinary_public_id": audio_public_id,
+            "cloudinary_url": audio_url,
+            "cloudinary_asset_id": cloudinary_audio.get("asset_id"),
+            "cloudinary_resource_type": "video",
+            "transcription_url": txt_url,
+            "transcription_public_id": txt_public_id,
+        }
+        storage.save_metadata(metadata)
+        metadata_saved = True
+
+        # 4. Ingest transcription into RAG pipeline, binding chunks to the audio document name
+        rag_pipeline.prepare_document(
+            user_id=USER_ID,
+            document_id=document_id,
+            document_name=audio_filename,
+            file_data=txt_bytes,
+            content_type="text/plain",
+        )
+        rag_indexed = True
+
+        storage.update_metadata(document_id, status="completed")
+
+        return AudioDocumentUploadResponse(
+            id=document_id,
+            document_id=document_id,
+            filename=audio_filename,
+            content_type=audio_content_type,
+            size_bytes=audio_size_bytes,
+            status="completed",
+            message="Audio document and transcription indexed successfully",
+            cloudinary_public_id=audio_public_id,
+            cloudinary_url=audio_url,
+            transcription_public_id=txt_public_id,
+            transcription_url=txt_url,
+        )
+    except Exception as exc:
+        logger.exception(
+            "[UPLOAD_AUDIO] failed processing doc_id=%s: %s", document_id, exc
+        )
+        if rag_indexed:
+            try:
+                rag_pipeline.delete_document(user_id=USER_ID, document_id=document_id)
+            except Exception:
+                logger.exception("[RAG] cleanup failed for doc_id=%s", document_id)
+
+        if audio_uploaded:
+            try:
+                cloudinary_storage.delete(public_id=audio_public_id, resource_type="video")
+            except Exception:
+                logger.exception("[Cloudinary] audio cleanup failed for doc_id=%s", document_id)
+
+        if txt_uploaded:
+            try:
+                cloudinary_storage.delete(public_id=txt_public_id, resource_type="raw")
+            except Exception:
+                logger.exception("[Cloudinary] transcript cleanup failed for doc_id=%s", document_id)
+
+        if metadata_saved:
+            try:
+                storage.update_metadata(document_id, status="failed", error_message=str(exc))
+            except Exception:
+                logger.exception("[STORAGE] status update failed for doc_id=%s", document_id)
+
+        return AudioDocumentUploadResponse(
+            id=document_id,
+            document_id=document_id,
+            filename=audio_filename,
+            content_type=audio_content_type,
+            size_bytes=audio_size_bytes,
+            status="failed",
+            message=f"Could not process audio document: {exc}",
+            cloudinary_public_id=audio_public_id if audio_uploaded else None,
+            cloudinary_url=None,
+            transcription_public_id=txt_public_id if txt_uploaded else None,
+            transcription_url=None,
+        )
+
+
+@router.post(
     "/documents/query",
     response_model=MultiDocumentQueryResponse,
     status_code=status.HTTP_200_OK,
@@ -496,6 +741,9 @@ def query_documents(request: DocumentQueryRequest) -> MultiDocumentQueryResponse
                 records_by_id.get(source.get("document_id", ""), {}).get("mime_type")
                 or records_by_id.get(source.get("document_id", ""), {}).get("content_type")
             ),
+            transcription_url=records_by_id.get(
+                source.get("document_id", ""), {}
+            ).get("transcription_url"),
         )
         for source in raw_sources
     ]
@@ -513,6 +761,7 @@ def query_documents(request: DocumentQueryRequest) -> MultiDocumentQueryResponse
                     created_at=rec.get("created_at") or datetime.now(timezone.utc),
                     cloudinary_url=rec.get("cloudinary_url"),
                     mime_type=rec.get("mime_type") or rec.get("content_type"),
+                    transcription_url=rec.get("transcription_url"),
                 )
             )
         else:
@@ -529,6 +778,7 @@ def query_documents(request: DocumentQueryRequest) -> MultiDocumentQueryResponse
                     created_at=datetime.now(timezone.utc),
                     cloudinary_url=None,
                     mime_type=None,
+                    transcription_url=None,
                 )
             )
 
@@ -573,6 +823,11 @@ def search_documents(request: DocumentSearchRequest) -> DocumentSearchResponse:
                 filename=records_by_id[document_id]["original_filename"],
                 cloudinary_url=records_by_id[document_id].get("cloudinary_url"),
                 score=scores_by_id.get(document_id),
+                mime_type=(
+                    records_by_id[document_id].get("mime_type")
+                    or records_by_id[document_id].get("content_type")
+                ),
+                transcription_url=records_by_id[document_id].get("transcription_url"),
             )
             for document_id in ranked_ids
             if document_id in records_by_id
@@ -593,6 +848,7 @@ def list_documents() -> DocumentsResponse:
                     created_at=item["created_at"],
                     cloudinary_url=item.get("cloudinary_url"),
                     mime_type=item.get("mime_type") or item.get("content_type"),
+                    transcription_url=item.get("transcription_url"),
                 )
                 for item in storage.list_metadata(USER_ID)
             ]
@@ -630,6 +886,18 @@ def delete_document(document_id: str) -> dict[str, str]:
                 content_type=record.get("content_type", "application/pdf"),
                 resource_type=record.get("cloudinary_resource_type"),
             )
+        if record.get("transcription_public_id"):
+            try:
+                cloudinary_storage.delete(
+                    public_id=record["transcription_public_id"],
+                    content_type="text/plain",
+                    resource_type="raw",
+                )
+            except Exception:
+                logger.exception(
+                    "[DELETE] transcription cleanup failed for document_id=%s",
+                    document_id,
+                )
         storage.delete_document_metadata(document_id, USER_ID)
     except Exception as exc:
         logger.exception(

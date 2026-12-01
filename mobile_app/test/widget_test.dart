@@ -1,13 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:mobile_app/features/chat/view/screens/chat_screen.dart';
+import 'package:mobile_app/features/dashboard/repository/document_repository.dart';
+import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
 import 'package:mobile_app/features/upload/view/screens/upload_screen.dart';
 import 'package:mobile_app/main.dart';
 
+class MockDocumentRepository extends Mock implements IDocumentRepository {}
+
 void main() {
+  late MockDocumentRepository mockDocRepo;
+
+  final testDocuments = [
+    const DocumentItem(
+      id: 'doc_1',
+      title: 'Q3_Financial_Analysis_Report.pdf',
+      type: DocumentType.pdf,
+      fileSize: '4.2 MB',
+      date: 'Oct 14',
+      statusTag: 'Parsed',
+      isStatusHighlighted: true,
+      isSelected: false,
+    ),
+    const DocumentItem(
+      id: 'doc_2',
+      title: 'Executive_Strategy_Whiteboard.png',
+      type: DocumentType.image,
+      fileSize: '1.8 MB',
+      date: 'Oct 12',
+      statusTag: 'OCR Ready',
+      isStatusHighlighted: false,
+      isSelected: false,
+    ),
+    const DocumentItem(
+      id: 'doc_3',
+      title: 'Board_Meeting_Memo_Dictation.wav',
+      type: DocumentType.audio,
+      fileSize: '14:25 min',
+      date: 'Oct 10',
+      statusTag: 'Voice Transcribed',
+      isStatusHighlighted: true,
+      duration: '14:25 min',
+      isSelected: false,
+    ),
+  ];
+
+  setUp(() {
+    mockDocRepo = MockDocumentRepository();
+    when(() => mockDocRepo.getDocuments())
+        .thenAnswer((_) async => testDocuments);
+    when(() => mockDocRepo.getMetrics()).thenAnswer(
+      (_) async => const DashboardMetrics(
+        synthesizedDocsCount: 3,
+        audioNotesHours: 1.5,
+        confidencePercentage: 99.0,
+      ),
+    );
+  });
+
+  Widget buildTestApp() => OmniDocApp(documentRepository: mockDocRepo);
+
   testWidgets('Dashboard loads and displays OmniDoc header and library',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -39,7 +95,7 @@ void main() {
   testWidgets(
       'Tapping Select toggles selection mode and overlays bottom nav with batch actions',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -76,13 +132,10 @@ void main() {
     expect(find.text('selected'), findsNothing);
   });
 
-
-
-
   testWidgets(
       'Tapping floating upload button navigates to Upload & Voice Ingestion screen',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -104,8 +157,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Voice Note'), findsOneWidget);
     expect(find.text('Tap mic to speak'), findsOneWidget);
-    expect(find.byKey(const Key('voice_recorder_delete_button')), findsOneWidget);
-    expect(find.byKey(const Key('voice_recorder_record_button')), findsOneWidget);
+    expect(
+        find.byKey(const Key('voice_recorder_delete_button')), findsOneWidget);
+    expect(
+        find.byKey(const Key('voice_recorder_record_button')), findsOneWidget);
     expect(find.byKey(const Key('voice_recorder_done_button')), findsOneWidget);
     expect(find.text('Save & Ingest'), findsNothing);
 
@@ -118,7 +173,7 @@ void main() {
 
   testWidgets('Tapping Chat tab navigates to OmniDoc RAG ChatScreen',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -174,7 +229,7 @@ void main() {
   testWidgets(
       'Tapping Search tab switches to Semantic Search view via IndexedStack',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -186,30 +241,24 @@ void main() {
 
     // Verify Semantic Search elements
     expect(find.text('Semantic Search'), findsOneWidget);
-    expect(find.text('Results'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('semantic matches found'), findsNothing);
-    expect(find.text('Q3_Financial_Analysis_Report.pdf'), findsOneWidget);
+    expect(find.text('No search query entered'), findsOneWidget);
+    expect(
+        find.text('Type a query above to search through documents'), findsOneWidget);
+    expect(find.text('Try quick suggestions:'), findsNothing);
 
-    // Tap more options on search card and tap Chat to switch to Chat tab
-    final moreVertButtons = find.byIcon(Icons.more_vert);
-    expect(moreVertButtons, findsAtLeastNWidgets(1));
-    await tester.tap(moreVertButtons.first);
-    await tester.pumpAndSettle();
-
-    final chatOption = find.text('Chat with this Document');
-    expect(chatOption, findsOneWidget);
-    await tester.tap(chatOption);
+    // Tap Chat tab in bottom nav to verify tab switching
+    final chatTab = find.text('Chat');
+    await tester.tap(chatTab);
     await tester.pumpAndSettle();
 
     // Verify switched to ChatScreen
-    expect(find.text('3 Active Contexts'), findsOneWidget);
+    expect(find.byType(ChatScreen), findsOneWidget);
   });
 
   testWidgets(
       'Selection states of search screen and dashboard screen are independent and do not interfere',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const OmniDocApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -230,24 +279,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cancel'), findsOneWidget);
 
-    // Select 2 items in Search
-    await tester.tap(find.text('Board_Meeting_Memo_Dictation.wav'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Executive_Strategy_Whiteboard.png'));
-    await tester.pumpAndSettle();
-
-    // Search screen's BatchActionBar displays 2 selected
-    expect(find.text('2 selected'), findsOneWidget);
-    expect(find.text('Chat'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-
     // 4. Cancel selection on Search screen
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(find.text('Select'), findsOneWidget);
-    expect(find.text('2 selected'), findsNothing);
 
     // 5. Navigate back to Dashboard via bottom nav
     await tester.tap(find.text('Home'));

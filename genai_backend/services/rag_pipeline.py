@@ -63,19 +63,33 @@ class PDFRAGPipeline:
         graph.add_node("route_input", self.route_input)
         graph.add_node("extract_pdf", self.extract_pdf)
         graph.add_node("extract_image", self.extract_image)
+        graph.add_node("extract_text", self.extract_text)
         graph.add_node("chunking", self.ingestion_chunking)
         graph.add_node("embedding", self.ingestion_embedding)
         graph.set_entry_point("route_input")
         graph.add_conditional_edges(
             "route_input",
-            lambda state: "extract_pdf" if state["content_type"] == "application/pdf" else "extract_image",
-            {"extract_pdf": "extract_pdf", "extract_image": "extract_image"},
+            self._route_document,
+            {
+                "extract_pdf": "extract_pdf",
+                "extract_image": "extract_image",
+                "extract_text": "extract_text",
+            },
         )
         graph.add_edge("extract_pdf", "chunking")
         graph.add_edge("extract_image", "chunking")
+        graph.add_edge("extract_text", "chunking")
         graph.add_edge("chunking", "embedding")
         graph.add_edge("embedding", END)
         return graph.compile()
+
+    def _route_document(self, state: IngestionState) -> str:
+        ctype = (state.get("content_type") or "").lower()
+        if ctype == "application/pdf":
+            return "extract_pdf"
+        elif ctype.startswith("image/"):
+            return "extract_image"
+        return "extract_text"
 
     def _build_graph(self):
         graph = StateGraph(RAGState)
@@ -143,9 +157,29 @@ class PDFRAGPipeline:
         return {"pages": pages}
 
     def route_input(self, state: IngestionState) -> dict[str, Any]:
-        if state["content_type"] != "application/pdf" and not state["content_type"].startswith("image/"):
-            raise ValueError("Unsupported document type")
+        ctype = (state.get("content_type") or "").lower()
+        if (
+            ctype != "application/pdf"
+            and not ctype.startswith("image/")
+            and not ctype.startswith("text/")
+            and ctype not in ("application/octet-stream", "")
+        ):
+            raise ValueError(f"Unsupported document type: {ctype}")
         return {}
+
+    def extract_text(self, state: IngestionState) -> dict[str, Any]:
+        file_bytes = state.get("file_bytes")
+        if file_bytes is None and state.get("file_path"):
+            file_bytes = Path(state["file_path"]).read_bytes()
+        if not file_bytes:
+            raise ValueError("The transcription file is empty")
+        try:
+            text = file_bytes.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            text = file_bytes.decode("latin-1", errors="replace").strip()
+        if not text:
+            raise ValueError("The transcription file contains no readable text")
+        return {"pages": [{"page": 1, "text": text}]}
 
     def extract_pdf(self, state: IngestionState) -> dict[str, Any]:
         pages: list[dict[str, Any]] = []

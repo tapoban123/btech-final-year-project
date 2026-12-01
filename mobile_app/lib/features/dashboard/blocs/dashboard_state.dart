@@ -17,9 +17,9 @@ class DashboardState extends Equatable {
     this.status = DashboardStatus.initial,
     this.documents = const [],
     this.metrics = const DashboardMetrics(
-      synthesizedDocsCount: 24,
-      audioNotesHours: 4.8,
-      confidencePercentage: 99.4,
+      synthesizedDocsCount: 0,
+      audioNotesHours: 0.0,
+      confidencePercentage: 0.0,
     ),
     this.selectedFilter = DocumentFilterCategory.all,
     this.searchQuery = '',

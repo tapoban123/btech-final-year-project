@@ -40,6 +40,7 @@ class CloudinaryStorage:
         content_type: str,
         context: dict[str, str] | None = None,
         tags: list[str] | None = None,
+        resource_type: str | None = None,
     ) -> dict[str, Any]:
         self._configure()
         upload_kwargs: dict[str, Any] = {
@@ -49,11 +50,15 @@ class CloudinaryStorage:
             "overwrite": False,
             "invalidate": True,
         }
-        if content_type == "application/pdf":
+        if resource_type:
+            upload_kwargs["resource_type"] = resource_type
+        elif content_type == "application/pdf":
             upload_kwargs["resource_type"] = "image"
             upload_kwargs["format"] = "pdf"
         elif content_type.startswith("image/"):
             upload_kwargs["resource_type"] = "image"
+        elif content_type.startswith("audio/"):
+            upload_kwargs["resource_type"] = "video"
         else:
             upload_kwargs["resource_type"] = "raw"
 
@@ -74,9 +79,10 @@ class CloudinaryStorage:
     ) -> None:
         self._configure()
         if not resource_type:
-            resource_type = (
-                "image"
-                if (content_type.startswith("image/") or content_type == "application/pdf")
-                else "raw"
-            )
+            if content_type.startswith("audio/"):
+                resource_type = "video"
+            elif content_type.startswith("image/") or content_type == "application/pdf":
+                resource_type = "image"
+            else:
+                resource_type = "raw"
         cloudinary.uploader.destroy(public_id, resource_type=resource_type, invalidate=True)

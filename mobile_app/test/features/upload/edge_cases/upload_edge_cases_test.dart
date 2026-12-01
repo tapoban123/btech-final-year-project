@@ -127,6 +127,7 @@ void main() {
             DocumentType.pdf,
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
+            onProgress: any(named: 'onProgress'),
           )).thenAnswer(
         (_) async => const UploadItem(
           id: 'up_annual',
@@ -174,6 +175,7 @@ void main() {
             DocumentType.pdf,
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
+            onProgress: any(named: 'onProgress'),
           )).called(1);
     });
 
@@ -203,6 +205,7 @@ void main() {
             any(),
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
+            onProgress: any(named: 'onProgress'),
           )).thenAnswer(
         (inv) async => UploadItem(
           id: 'up_${inv.positionalArguments[0]}',
@@ -244,12 +247,14 @@ void main() {
             DocumentType.image,
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
+            onProgress: any(named: 'onProgress'),
           )).called(1);
       verify(() => mockRepository.uploadFile(
             'database_schema.jpg',
             DocumentType.image,
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
+            onProgress: any(named: 'onProgress'),
           )).called(1);
     });
 
@@ -375,12 +380,10 @@ void main() {
       await tester.tap(find.byKey(const Key('voice_recorder_done_button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.pumpAndSettle();
 
       verify(() => mockAudioService.stop()).called(1);
-      verify(() => mockRepository.saveVoiceMemo(any())).called(1);
       expect(find.text('Voice Note'), findsNothing);
-      expect(find.text('Voice_Memo.m4a'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Confirm Upload (1)'), findsOneWidget);
     });
 

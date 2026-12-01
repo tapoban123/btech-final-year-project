@@ -14,6 +14,12 @@ class UploadState extends Equatable {
   final double currentAmplitude;
   final String speechDetectionMessage;
   final String? errorMessage;
+  final bool hasUploadedFiles;
+  final int uploadedCount;
+  final bool isDownloadingModel;
+  final double modelDownloadProgress;
+  final int modelBytesReceived;
+  final int modelTotalBytes;
 
   const UploadState({
     this.status = UploadScreenStatus.initial,
@@ -25,6 +31,12 @@ class UploadState extends Equatable {
     this.currentAmplitude = 0.0,
     this.speechDetectionMessage = 'Listening...',
     this.errorMessage,
+    this.hasUploadedFiles = false,
+    this.uploadedCount = 0,
+    this.isDownloadingModel = false,
+    this.modelDownloadProgress = 0.0,
+    this.modelBytesReceived = 0,
+    this.modelTotalBytes = 0,
   });
 
   bool get isRecorderOpen => isRecordingCardVisible || isRecording;
@@ -48,6 +60,12 @@ class UploadState extends Equatable {
     double? currentAmplitude,
     String? speechDetectionMessage,
     String? errorMessage,
+    bool? hasUploadedFiles,
+    int? uploadedCount,
+    bool? isDownloadingModel,
+    double? modelDownloadProgress,
+    int? modelBytesReceived,
+    int? modelTotalBytes,
   }) {
     return UploadState(
       status: status ?? this.status,
@@ -62,6 +80,13 @@ class UploadState extends Equatable {
       speechDetectionMessage:
           speechDetectionMessage ?? this.speechDetectionMessage,
       errorMessage: errorMessage,
+      hasUploadedFiles: hasUploadedFiles ?? this.hasUploadedFiles,
+      uploadedCount: uploadedCount ?? this.uploadedCount,
+      isDownloadingModel: isDownloadingModel ?? this.isDownloadingModel,
+      modelDownloadProgress:
+          modelDownloadProgress ?? this.modelDownloadProgress,
+      modelBytesReceived: modelBytesReceived ?? this.modelBytesReceived,
+      modelTotalBytes: modelTotalBytes ?? this.modelTotalBytes,
     );
   }
 
@@ -76,5 +101,11 @@ class UploadState extends Equatable {
         currentAmplitude,
         speechDetectionMessage,
         errorMessage,
+        hasUploadedFiles,
+        uploadedCount,
+        isDownloadingModel,
+        modelDownloadProgress,
+        modelBytesReceived,
+        modelTotalBytes,
       ];
 }

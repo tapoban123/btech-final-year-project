@@ -10,6 +10,8 @@ import 'package:mobile_app/features/dashboard/view/widgets/dashboard_top_bar.dar
 import 'package:mobile_app/features/dashboard/view/widgets/document_card.dart';
 import 'package:mobile_app/features/dashboard/view/widgets/filter_chips_row.dart';
 import 'package:mobile_app/features/dashboard/view/widgets/multimodal_search_bar.dart';
+import 'package:mobile_app/features/upload/blocs/upload_bloc.dart';
+import 'package:mobile_app/features/upload/view/screens/upload_screen.dart';
 
 
 void main() {
@@ -216,6 +218,9 @@ void main() {
             BlocProvider<DashboardBloc>(
               create: (_) => DashboardBloc(),
             ),
+            BlocProvider<UploadBloc>(
+              create: (_) => UploadBloc(),
+            ),
           ],
           child: const MaterialApp(
             home: DashboardLibraryView(),
@@ -228,6 +233,31 @@ void main() {
       expect(find.text('OmniDoc AI'), findsOneWidget);
       expect(find.text('My Library'), findsOneWidget);
       expect(find.text('New Upload'), findsOneWidget);
+    });
+
+    testWidgets('tapping New Upload FAB navigates to UploadScreen',
+        (tester) async {
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<DashboardBloc>(
+              create: (_) => DashboardBloc(),
+            ),
+            BlocProvider<UploadBloc>(
+              create: (_) => UploadBloc(),
+            ),
+          ],
+          child: const MaterialApp(
+            home: DashboardLibraryView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('New Upload'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UploadScreen), findsOneWidget);
     });
   });
 }

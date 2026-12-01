@@ -14,6 +14,7 @@ class QueryCitation(BaseModel):
     snippet: str | None = None
     cloudinary_url: str | None = None
     mime_type: str | None = None
+    transcription_url: str | None = None
 
 
 class DocumentQueryResponse(BaseModel):

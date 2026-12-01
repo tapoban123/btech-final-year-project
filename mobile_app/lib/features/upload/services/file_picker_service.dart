@@ -27,7 +27,8 @@ class FilePickerService implements IFilePickerService {
       print('FilePicker error: $e\n$stack');
       if (type == FileType.custom) {
         try {
-          return await FilePicker.pickFiles(type: FileType.any);
+          final fallback = await FilePicker.pickFiles(type: FileType.any);
+          return fallback;
         } catch (_) {}
       }
       return null;

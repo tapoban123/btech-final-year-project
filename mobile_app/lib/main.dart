@@ -8,6 +8,9 @@ import 'features/chat/repository/chat_repository.dart';
 import 'features/dashboard/blocs/dashboard_bloc.dart';
 import 'features/dashboard/repository/document_repository.dart';
 import 'features/dashboard/view/screens/dashboard_screen.dart';
+import 'features/documents/cubits/document_deletion_cubit.dart';
+import 'features/search/blocs/search_bloc.dart';
+import 'features/search/repository/search_repository.dart';
 import 'features/upload/blocs/upload_bloc.dart';
 import 'features/upload/repository/upload_repository.dart';
 
@@ -38,24 +41,47 @@ Future<void> main() async {
 }
 
 class OmniDocApp extends StatelessWidget {
-  const OmniDocApp({super.key});
+  final IDocumentRepository? documentRepository;
+  final IChatRepository? chatRepository;
+  final IUploadRepository? uploadRepository;
+  final ISearchRepository? searchRepository;
+  final DocumentDeletionCubit? documentDeletionCubit;
+
+  const OmniDocApp({
+    super.key,
+    this.documentRepository,
+    this.chatRepository,
+    this.uploadRepository,
+    this.searchRepository,
+    this.documentDeletionCubit,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<IDocumentRepository>(
-          create: (_) => DocumentRepository(),
+          create: (_) => documentRepository ?? DocumentRepository(),
         ),
         RepositoryProvider<IChatRepository>(
-          create: (_) => ChatRepository(),
+          create: (_) => chatRepository ?? ChatRepository(),
         ),
         RepositoryProvider<IUploadRepository>(
-          create: (_) => UploadRepository(),
+          create: (_) => uploadRepository ?? UploadRepository(),
+        ),
+        RepositoryProvider<ISearchRepository>(
+          create: (_) => searchRepository ?? SearchRepository(),
         ),
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider<DocumentDeletionCubit>(
+            create: (context) =>
+                documentDeletionCubit ??
+                DocumentDeletionCubit(
+                  documentRepository: context.read<IDocumentRepository>(),
+                ),
+          ),
           BlocProvider<DashboardBloc>(
             create: (context) => DashboardBloc(
               repository: context.read<IDocumentRepository>(),
@@ -69,6 +95,11 @@ class OmniDocApp extends StatelessWidget {
           BlocProvider<UploadBloc>(
             create: (context) => UploadBloc(
               repository: context.read<IUploadRepository>(),
+            ),
+          ),
+          BlocProvider<SearchBloc>(
+            create: (context) => SearchBloc(
+              repository: context.read<ISearchRepository>(),
             ),
           ),
         ],

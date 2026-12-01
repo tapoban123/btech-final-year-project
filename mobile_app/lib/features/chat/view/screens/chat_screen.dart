@@ -14,6 +14,7 @@ import '../widgets/prompt_chips_row.dart';
 import '../widgets/rag_context_strip.dart';
 import '../widgets/user_message_bubble.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../../core/utils/app_snackbar.dart';
 
 class ChatScreen extends StatefulWidget {
   final bool showBottomNav;
@@ -253,11 +254,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         Navigator.pop(context);
                       }
                     } else if (index == 1) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Semantic Search & Similarity'),
-                          duration: Duration(seconds: 1),
-                        ),
+                      AppSnackBar.showInfo(
+                        context,
+                        'Semantic Search & Similarity',
                       );
                     }
                   },

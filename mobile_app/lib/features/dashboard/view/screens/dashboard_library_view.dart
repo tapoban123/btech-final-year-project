@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_formatters.dart';
-import '../../../../core/widgets/preview/file_preview_modal.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
+import '../../../documents/cubits/document_deletion_cubit.dart';
+import '../../../documents/view/document_deletion_dialog.dart';
 import '../../../upload/view/screens/upload_screen.dart';
 import '../../blocs/dashboard_bloc.dart';
 import '../../blocs/dashboard_event.dart';
@@ -42,11 +44,16 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
           ),
           floatingActionButton: !state.isSelectionMode
               ? DashboardFab(
-                  onPressed: () {
-                    Navigator.push(
+                  onPressed: () async {
+                    final hasUploaded = await Navigator.push<bool>(
                       context,
                       MaterialPageRoute(builder: (_) => const UploadScreen()),
                     );
+                    if (hasUploaded == true && context.mounted) {
+                      context
+                          .read<DashboardBloc>()
+                          .add(const LoadDashboardData());
+                    }
                   },
                 )
               : null,
@@ -194,6 +201,51 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
   }
 
   Widget _buildDocumentList(BuildContext context, DashboardState state) {
+    if (state.status == DashboardStatus.loading && state.documents.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: AppColors.primary,
+        ),
+      );
+    }
+
+    if (state.status == DashboardStatus.failure && state.documents.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 32.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: AppColors.error,
+                size: 40,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Failed to load documents',
+                style: AppTypography.titleSm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: () {
+                  context.read<DashboardBloc>().add(const LoadDashboardData());
+                },
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final filtered = state.filteredDocuments;
 
     if (filtered.isEmpty) {
@@ -244,10 +296,12 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
                   .read<DashboardBloc>()
                   .add(ToggleDocumentSelection(item.id));
             } else {
-              FilePreviewModal.show(
+              FilePreviewScreen.push(
                 context,
                 title: item.title,
                 type: item.type,
+                url: item.cloudinaryUrl,
+                filePath: item.filePath,
               );
             }
           },
@@ -374,7 +428,7 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
                 title: const Text('View Document Preview'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  FilePreviewModal.show(
+                  FilePreviewScreen.push(
                     context,
                     title: item.title,
                     type: item.type,
@@ -395,14 +449,18 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
                 leading: const Icon(Icons.delete_outline, color: AppColors.error),
                 title: const Text('Delete Document',
                     style: TextStyle(color: AppColors.error)),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(ctx);
-                  context
-                      .read<DashboardBloc>()
-                      .add(ToggleDocumentSelection(item.id));
-                  context
-                      .read<DashboardBloc>()
-                      .add(const DeleteSelectedDocuments());
+                  final confirmed = await DocumentDeletionDialog.show(
+                    context,
+                    count: 1,
+                    filename: item.title,
+                  );
+                  if (confirmed && context.mounted) {
+                    await context
+                        .read<DocumentDeletionCubit>()
+                        .deleteSingleDocument(item.id);
+                  }
                 },
               ),
             ],
