@@ -1,10 +1,15 @@
+import 'dart:io';
+
 /// Central API routing and backend constants.
 class ApiConstants {
   ApiConstants._();
 
   /// Deployed production backend base URL on Vercel.
-  // static const String baseUrl = 'https://btech-final-year-project-rho.vercel.app';
-  static const String baseUrl = 'http://127.0.0.1:8000';
+  static const String baseUrl =
+      'https://btech-final-year-project-rho.vercel.app';
+  // static const String baseUrl = Platform.isAndroid
+  //     ? 'http://10.0.2.2'
+  //     : 'http://127.0.0.1';
 
   /// API versioning prefix.
   static const String apiV1 = '/api/v1';
