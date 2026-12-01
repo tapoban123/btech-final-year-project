@@ -72,6 +72,8 @@ class DocumentStorage:
             "cloudinary_public_id": metadata.get("cloudinary_public_id"),
             "cloudinary_url": metadata.get("cloudinary_url"),
             "cloudinary_resource_type": metadata.get("cloudinary_resource_type"),
+            "transcription_url": metadata.get("transcription_url"),
+            "transcription_public_id": metadata.get("transcription_public_id"),
             "status": metadata.get("status", "processing"),
             "error_message": metadata.get("error_message"),
         }
@@ -133,5 +135,7 @@ class DocumentStorage:
             "cloudinary_url": row.get("cloudinary_url"),
             "cloudinary_asset_id": row.get("cloudinary_asset_id"),
             "cloudinary_resource_type": row.get("cloudinary_resource_type"),
+            "transcription_url": row.get("transcription_url"),
+            "transcription_public_id": row.get("transcription_public_id"),
             "error_message": row.get("error_message"),
         }
