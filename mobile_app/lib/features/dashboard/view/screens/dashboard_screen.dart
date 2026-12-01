@@ -85,7 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
 
-              // Tab 2: AI Chat & RAG Assistant (with its own Scaffold & ChatHeader)
+              // Tab 2: AI Assistant (with its own Scaffold & minimalist AppBar)
               Builder(
                 builder: (ctx) {
                   try {

@@ -40,7 +40,7 @@ void main() {
       expect(bloc.state.status, ChatStatus.initial);
       expect(bloc.state.messages, isEmpty);
       expect(bloc.state.isGrounded, isTrue);
-      expect(bloc.state.quickPromptChips.length, 3);
+      expect(bloc.state.quickPromptChips, isEmpty);
     });
 
     blocTest<ChatBloc, ChatState>(

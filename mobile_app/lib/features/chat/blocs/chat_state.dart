@@ -16,11 +16,7 @@ class ChatState extends Equatable {
     this.messages = const [],
     this.activeContexts = const [],
     this.isGrounded = true,
-    this.quickPromptChips = const [
-      'Summarize these docs',
-      'Extract key action items',
-      'Compare these reports',
-    ],
+    this.quickPromptChips = const [],
     this.errorMessage,
   });
 

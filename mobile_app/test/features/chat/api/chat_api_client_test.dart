@@ -54,7 +54,8 @@ void main() {
           )).called(1);
     });
 
-    test('falls back to default response on DioException', () async {
+    test('rethrows DioException instead of returning demo data on failure',
+        () async {
       when(() => mockDio.post(
             ApiConstants.queryDocuments,
             data: any(named: 'data'),
@@ -65,33 +66,27 @@ void main() {
         ),
       );
 
-      final result = await apiClient.sendQuery(
-        const DocumentQueryRequestModel(query: 'Failing prompt'),
+      expect(
+        () => apiClient.sendQuery(
+          const DocumentQueryRequestModel(query: 'Failing prompt'),
+        ),
+        throwsA(isA<DioException>()),
       );
-
-      expect(result.answer, isNotEmpty);
-      expect(result.sources, isNotEmpty);
     });
   });
 
   group('ChatApiClient Chat History & Context Tests', () {
-    test('getInitialChatHistory returns default conversation items', () async {
+    test('getInitialChatHistory returns empty list without demo data',
+        () async {
       final history = await apiClient.getInitialChatHistory();
 
-      expect(history.length, 2);
-      expect(history[0].sender, 'user');
-      expect(history[1].sender, 'assistant');
-      expect(history[1].points, isNotEmpty);
-      expect(history[1].citations, isNotEmpty);
+      expect(history, isEmpty);
     });
 
-    test('getActiveContexts returns default RAG context items', () async {
+    test('getActiveContexts returns empty list without demo data', () async {
       final contexts = await apiClient.getActiveContexts();
 
-      expect(contexts.length, 3);
-      expect(contexts[0].id, 'ctx_1');
-      expect(contexts[1].type, 'audio');
-      expect(contexts[2].type, 'image');
+      expect(contexts, isEmpty);
     });
   });
 }

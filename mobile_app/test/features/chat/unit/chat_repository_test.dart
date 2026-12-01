@@ -5,6 +5,7 @@ import 'package:mobile_app/features/chat/models/chat_history_model.dart';
 import 'package:mobile_app/features/chat/models/chat_query_model.dart';
 import 'package:mobile_app/features/chat/repository/chat_repository.dart';
 import 'package:mobile_app/features/chat/repository/models/chat_message.dart';
+import 'package:mobile_app/features/dashboard/models/document_response_model.dart';
 import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
 
 class MockChatApiClient extends Mock implements ChatApiClient {}
@@ -88,7 +89,8 @@ void main() {
       expect(contexts.first.type, DocumentType.audio);
     });
 
-    test('sendQuery sends prompt and returns assistant response', () async {
+    test('sendQuery sends prompt and returns formatted message with matched document URLs',
+        () async {
       when(() => mockApiClient.sendQuery(any())).thenAnswer(
         (_) async => const MultiDocumentQueryResponseModel(
           answer: 'Here is the risk breakdown',
@@ -99,6 +101,30 @@ void main() {
               page: 10,
               snippet: 'Risk analysis summary',
             ),
+            QueryCitationModel(
+              documentId: 'doc_1',
+              documentName: 'Audit.pdf',
+              page: 12,
+              snippet: 'Additional findings',
+            ),
+          ],
+          documents: [
+            DocumentMetadataModel(
+              documentId: 'doc_1',
+              filename: 'Audit.pdf',
+              sizeBytes: 1024,
+              status: 'completed',
+              cloudinaryUrl: 'https://cdn.example.com/Audit.pdf',
+              mimeType: 'application/pdf',
+            ),
+            DocumentMetadataModel(
+              documentId: 'doc_2',
+              filename: 'cat-image.jpg',
+              sizeBytes: 512,
+              status: 'completed',
+              cloudinaryUrl: 'https://cdn.example.com/cat-image.jpg',
+              mimeType: 'image/jpeg',
+            ),
           ],
         ),
       );
@@ -107,10 +133,15 @@ void main() {
 
       expect(response.sender, MessageSender.assistant);
       expect(response.content, 'Here is the risk breakdown');
-      expect(response.synthesisPoints.length, 1);
-      expect(response.citations.length, 1);
+      expect(response.synthesisPoints, isEmpty);
+      expect(response.citations.length, 2);
       expect(response.citations.first.title, 'Audit.pdf');
-      expect(response.citations.first.reference, 'p.10');
+      expect(response.citations.first.reference, 'p.10, 12');
+      expect(response.citations.first.url, 'https://cdn.example.com/Audit.pdf');
+      expect(response.citations.first.type, DocumentType.pdf);
+      expect(response.citations[1].title, 'cat-image.jpg');
+      expect(response.citations[1].url, 'https://cdn.example.com/cat-image.jpg');
+      expect(response.citations[1].type, DocumentType.image);
     });
 
     test('propagates exception when API client fails', () async {

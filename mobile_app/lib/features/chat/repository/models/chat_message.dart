@@ -7,18 +7,31 @@ enum MessageSender {
 }
 
 class CitationItem extends Equatable {
+  final String documentId;
   final String title;
   final String reference;
   final DocumentType type;
+  final String? url;
+  final String? transcriptionUrl;
 
   const CitationItem({
+    this.documentId = '',
     required this.title,
     required this.reference,
     required this.type,
+    this.url,
+    this.transcriptionUrl,
   });
 
   @override
-  List<Object?> get props => [title, reference, type];
+  List<Object?> get props => [
+        documentId,
+        title,
+        reference,
+        type,
+        url,
+        transcriptionUrl,
+      ];
 }
 
 class SynthesisPoint extends Equatable {
