@@ -112,7 +112,8 @@ void main() {
       expect(find.byType(FilterChipsRow), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Documents'), findsOneWidget);
-      expect(find.text('Recordings'), findsOneWidget);
+      expect(find.text('Audio'), findsOneWidget);
+      expect(find.text('Images'), findsNothing);
       expect(find.text('Results'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
       expect(find.text('semantic matches found'), findsNothing);
@@ -133,35 +134,19 @@ void main() {
       expect(find.text('Executive_Strategy_Whiteboard.png'), findsNothing);
     });
 
-    testWidgets('filtering by Recordings shows only Audio memo',
+    testWidgets('filtering by Audio shows only Audio memo',
         (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      // Tap Recordings filter chip
-      await tester.tap(find.text('Recordings'));
+      // Tap Audio filter chip
+      await tester.tap(find.text('Audio'));
       await tester.pumpAndSettle();
 
       expect(find.text('1'), findsOneWidget);
       expect(find.text('Board_Meeting_Memo_Dictation.wav'), findsOneWidget);
       expect(find.text('Q3_Financial_Analysis_Report.pdf'), findsNothing);
       expect(find.text('Executive_Strategy_Whiteboard.png'), findsNothing);
-    });
-
-    testWidgets('filtering by Images shows only Whiteboard diagram',
-        (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      // Scroll to and tap Images filter chip
-      await tester.ensureVisible(find.text('Images'));
-      await tester.tap(find.text('Images'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('1'), findsOneWidget);
-      expect(find.text('Executive_Strategy_Whiteboard.png'), findsOneWidget);
-      expect(find.text('Q3_Financial_Analysis_Report.pdf'), findsNothing);
-      expect(find.text('Board_Meeting_Memo_Dictation.wav'), findsNothing);
     });
 
     testWidgets('switching back to All restores all 3 search results',

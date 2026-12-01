@@ -73,7 +73,8 @@ class UploadActionCards extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'PDF, TXT, JPG, PNG',
+                              // 'PDF, TXT, JPG, PNG',
+                              'PDF, TXT',
                               style: AppTypography.labelMd.copyWith(
                                 color: Colors.white.withValues(alpha: 0.7),
                               ),
