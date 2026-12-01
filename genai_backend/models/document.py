@@ -46,6 +46,20 @@ class ImageBatchUploadResponse(DocumentBatchUploadResponse):
     pass
 
 
+class AudioDocumentUploadResponse(BaseModel):
+    id: str | None = None
+    document_id: str | None = None
+    filename: str
+    content_type: str
+    size_bytes: int
+    status: str
+    message: str
+    cloudinary_public_id: str | None = None
+    cloudinary_url: str | None = None
+    transcription_public_id: str | None = None
+    transcription_url: str | None = None
+
+
 class DocumentMetadata(BaseModel):
     document_id: str
     filename: str
@@ -54,6 +68,7 @@ class DocumentMetadata(BaseModel):
     created_at: datetime
     cloudinary_url: str | None = None
     mime_type: str | None = None
+    transcription_url: str | None = None
 
 
 class DocumentsResponse(BaseModel):
@@ -69,6 +84,8 @@ class DocumentSearchResult(BaseModel):
     filename: str
     cloudinary_url: str | None = None
     score: float | None = None
+    mime_type: str | None = None
+    transcription_url: str | None = None
 
 
 class DocumentSearchResponse(BaseModel):
