@@ -50,6 +50,37 @@ void main() {
       expect(find.text('0'), findsOneWidget);
     });
 
+    testWidgets(
+        'displays minimum 3 character prompt and does not call API for 1 or 2 char queries',
+        (tester) async {
+      await tester.pumpWidget(buildTestWidget(initialQuery: ''));
+      await tester.pumpAndSettle();
+
+      // Enter 1 character
+      await tester.enterText(find.byType(TextField), 'a');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter at least 3 characters'), findsOneWidget);
+      expect(find.text('Search Service Unavailable'), findsNothing);
+      expect(find.text('Search error'), findsNothing);
+      verifyNever(() => mockApiClient.searchDocuments(
+            any(),
+            throwOnError: any(named: 'throwOnError'),
+          ));
+
+      // Enter 2 characters
+      await tester.enterText(find.byType(TextField), 'ab');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter at least 3 characters'), findsOneWidget);
+      verifyNever(() => mockApiClient.searchDocuments(
+            any(),
+            throwOnError: any(named: 'throwOnError'),
+          ));
+    });
+
     testWidgets('triggers API search, shows loading state, then renders results with normalized score badges',
         (tester) async {
       const query = 'machine learning';
@@ -143,9 +174,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      // Verify error display
+      // Verify error display without cluttered top-right error chip
       expect(find.text('Search Service Unavailable'), findsOneWidget);
-      expect(find.text('Search error'), findsOneWidget);
+      expect(find.text('Search error'), findsNothing);
       expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
       expect(find.text('Retry Search'), findsOneWidget);
 

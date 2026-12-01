@@ -83,6 +83,33 @@ void main() {
     );
 
     blocTest<SearchBloc, SearchState>(
+      'does not call repository and resets to initial when query is shorter than 3 characters',
+      build: () => SearchBloc(repository: mockRepository),
+      act: (bloc) {
+        bloc.add(const SearchQuerySubmitted('a'));
+        bloc.add(const SearchQuerySubmitted('ab'));
+      },
+      expect: () => [
+        const SearchState(
+          status: SearchStatus.initial,
+          query: 'a',
+          searchResults: [],
+        ),
+        const SearchState(
+          status: SearchStatus.initial,
+          query: 'ab',
+          searchResults: [],
+        ),
+      ],
+      verify: (_) {
+        verifyNever(() => mockRepository.searchDocuments(
+              any(),
+              libraryDocs: any(named: 'libraryDocs'),
+            ));
+      },
+    );
+
+    blocTest<SearchBloc, SearchState>(
       'emits [loading, failure] when SearchQuerySubmitted fails',
       build: () {
         when(() => mockRepository.searchDocuments(

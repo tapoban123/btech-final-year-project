@@ -348,7 +348,7 @@ void main() {
       );
       expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
       expect(find.text('Retry Search'), findsOneWidget);
-      expect(find.text('Search error'), findsOneWidget);
+      expect(find.text('Search error'), findsNothing);
 
       // Tap Retry Search
       await tester.tap(find.text('Retry Search'));

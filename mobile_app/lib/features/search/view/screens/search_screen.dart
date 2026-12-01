@@ -95,7 +95,8 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
 
-      if (defaultText.trim().isNotEmpty && widget.initialResults == null) {
+      if (defaultText.trim().length >= SearchBloc.minQueryLength &&
+          widget.initialResults == null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             _searchBloc.add(
@@ -127,9 +128,17 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _onQueryChanged(String text) {
     _debounceTimer?.cancel();
+    setState(() {});
+    final trimmed = text.trim();
+    if (trimmed.length < SearchBloc.minQueryLength) {
+      _searchBloc.add(
+        SearchQuerySubmitted(trimmed, libraryDocs: _getLibraryDocs()),
+      );
+      return;
+    }
     _debounceTimer = Timer(const Duration(milliseconds: 350), () {
       _searchBloc.add(
-        SearchQuerySubmitted(text, libraryDocs: _getLibraryDocs()),
+        SearchQuerySubmitted(trimmed, libraryDocs: _getLibraryDocs()),
       );
     });
   }
@@ -272,7 +281,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final query = _queryController.text.trim().isNotEmpty
         ? _queryController.text.trim()
         : _searchBloc.state.query.trim();
-    if (query.isNotEmpty) {
+    if (query.length >= SearchBloc.minQueryLength) {
       _searchBloc.add(SearchQuerySubmitted(
         query,
         libraryDocs: _getLibraryDocs(),
@@ -472,42 +481,9 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildResultsHeader(int matchCount, SearchState state) {
-    if (state.status == SearchStatus.failure || state.errorMessage != null) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Results',
-                style: AppTypography.titleSm.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppColors.errorContainer.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.error.withValues(alpha: 0.15),
-              ),
-            ),
-            child: Text(
-              'Search error',
-              style: AppTypography.labelSm.copyWith(
-                color: AppColors.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    final isError =
+        state.status == SearchStatus.failure || state.errorMessage != null;
+    final hasResults = !isError && matchCount > 0;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -522,43 +498,46 @@ class _SearchScreenState extends State<SearchScreen> {
                 color: AppColors.primary,
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
+            if (!isError) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  AppFormatters.formatNumber(matchCount),
+                  style: AppTypography.labelSm.copyWith(
+                    color: AppColors.primaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
+            ],
+          ],
+        ),
+        if (hasResults)
+          InkWell(
+            onTap: () {
+              _searchBloc.add(
+                SearchToggleSelectionMode(!state.isSelectionMode),
+              );
+            },
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text(
-                AppFormatters.formatNumber(matchCount),
+                state.isSelectionMode ? 'Cancel' : 'Select',
                 style: AppTypography.labelSm.copyWith(
-                  color: AppColors.primaryContainer,
+                  color: state.isSelectionMode
+                      ? AppColors.error
+                      : AppColors.primaryContainer,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-          ],
-        ),
-        InkWell(
-          onTap: () {
-            _searchBloc.add(
-              SearchToggleSelectionMode(!state.isSelectionMode),
-            );
-          },
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              state.isSelectionMode ? 'Cancel' : 'Select',
-              style: AppTypography.labelSm.copyWith(
-                color: state.isSelectionMode
-                    ? AppColors.error
-                    : AppColors.primaryContainer,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
-        ),
       ],
     );
   }
@@ -576,8 +555,13 @@ class _SearchScreenState extends State<SearchScreen> {
       return _buildErrorDisplay(state.errorMessage);
     }
 
-    if (_queryController.text.trim().isEmpty) {
+    final trimmedQuery = _queryController.text.trim();
+    if (trimmedQuery.isEmpty) {
       return _buildEmptyQueryDisplay();
+    }
+
+    if (trimmedQuery.length < SearchBloc.minQueryLength) {
+      return _buildMinQueryLengthDisplay();
     }
 
     if (results.isEmpty) {
@@ -632,28 +616,20 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _buildErrorDisplay(String? errorMessage) {
+  Widget _buildCenteredState({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    Widget? action,
+  }) {
     return Center(
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 400),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.outlineVariant.withValues(alpha: 0.7),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -661,115 +637,19 @@ class _SearchScreenState extends State<SearchScreen> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.errorContainer.withValues(alpha: 0.4),
+                  color: iconBgColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.error.withValues(alpha: 0.15),
-                  ),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
-                  Icons.cloud_off_rounded,
-                  color: AppColors.error,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Search Service Unavailable',
-                style: AppTypography.titleSm.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Text(
-                  errorMessage ??
-                      'Unable to connect to semantic search service. Please check your network connection and retry.',
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.textMuted,
-                    height: 1.4,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                onPressed: _retrySearch,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Retry Search'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primaryContainer,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 11,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyQueryDisplay() {
-    return Center(
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryContainer.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.search_off,
-                  color: AppColors.primaryContainer,
-                  size: 28,
+                child: Icon(
+                  icon,
+                  color: iconColor,
+                  size: 26,
                 ),
               ),
               const SizedBox(height: 16),
               Text(
-                'No search query entered',
+                title,
                 style: AppTypography.titleSm.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w600,
@@ -779,17 +659,70 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Type a query above to search through documents',
+                subtitle,
                 style: AppTypography.bodySm.copyWith(
                   color: AppColors.textMuted,
-                  height: 1.4,
+                  height: 1.45,
                 ),
                 textAlign: TextAlign.center,
               ),
+              if (action != null) ...[
+                const SizedBox(height: 20),
+                action,
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildErrorDisplay(String? errorMessage) {
+    return _buildCenteredState(
+      icon: Icons.cloud_off_rounded,
+      iconColor: AppColors.error,
+      iconBgColor: AppColors.errorContainer.withValues(alpha: 0.35),
+      title: 'Search Service Unavailable',
+      subtitle: errorMessage ??
+          'Unable to reach search service. Please check your connection and try again.',
+      action: FilledButton.icon(
+        onPressed: _retrySearch,
+        icon: const Icon(Icons.refresh_rounded, size: 16),
+        label: const Text('Retry Search'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 11,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMinQueryLengthDisplay() {
+    return _buildCenteredState(
+      icon: Icons.manage_search_rounded,
+      iconColor: AppColors.primaryContainer,
+      iconBgColor: AppColors.surfaceContainerLow,
+      title: 'Enter at least 3 characters',
+      subtitle:
+          'Please enter at least 3 characters to start searching your documents.',
+    );
+  }
+
+  Widget _buildEmptyQueryDisplay() {
+    return _buildCenteredState(
+      icon: Icons.search_off,
+      iconColor: AppColors.primaryContainer,
+      iconBgColor: AppColors.surfaceContainerLow,
+      title: 'No search query entered',
+      subtitle: 'Type at least 3 characters above to search your documents',
     );
   }
 
@@ -797,124 +730,64 @@ class _SearchScreenState extends State<SearchScreen> {
     final hasCategoryFilter = selectedCategory != DocumentFilterCategory.all;
     final categoryName = selectedCategory.name.toLowerCase();
 
-    return Center(
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 400),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.outlineVariant.withValues(alpha: 0.7),
+    return _buildCenteredState(
+      icon: Icons.find_in_page_outlined,
+      iconColor: AppColors.primaryContainer,
+      iconBgColor: AppColors.surfaceContainerLow,
+      title: 'No results found',
+      subtitle: hasCategoryFilter
+          ? 'No $categoryName matched "${_queryController.text}". Try another filter or query.'
+          : 'No documents matched "${_queryController.text}". Try another query.',
+      action: Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        alignment: WrapAlignment.center,
+        children: [
+          if (hasCategoryFilter)
+            OutlinedButton.icon(
+              onPressed: () {
+                _searchBloc.add(
+                  const SearchCategoryChanged(DocumentFilterCategory.all),
+                );
+              },
+              icon: const Icon(Icons.clear_all, size: 16),
+              label: const Text('All categories'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryContainer,
+                side: BorderSide(
+                  color: AppColors.outlineVariant.withValues(alpha: 0.8),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+          TextButton.icon(
+            onPressed: () {
+              _debounceTimer?.cancel();
+              setState(() {
+                _queryController.clear();
+              });
+              _searchBloc.add(const SearchClearQuery());
+            },
+            icon: const Icon(Icons.clear, size: 16),
+            label: const Text('Clear query'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textMuted,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 9,
               ),
-            ],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.5),
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.find_in_page_outlined,
-                  color: AppColors.primaryContainer,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'No results found',
-                style: AppTypography.titleSm.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                hasCategoryFilter
-                    ? 'No $categoryName matched "${_queryController.text}". Try selecting a different filter category or query.'
-                    : 'No documents matched "${_queryController.text}". Try selecting a different filter category or query.',
-                style: AppTypography.bodySm.copyWith(
-                  color: AppColors.textMuted,
-                  height: 1.45,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  if (hasCategoryFilter)
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        _searchBloc.add(
-                          const SearchCategoryChanged(
-                              DocumentFilterCategory.all),
-                        );
-                      },
-                      icon: const Icon(Icons.clear_all, size: 16),
-                      label: const Text('All categories'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primaryContainer,
-                        side: BorderSide(
-                          color: AppColors.outlineVariant.withValues(alpha: 0.8),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 9,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  TextButton.icon(
-                    onPressed: () {
-                      _debounceTimer?.cancel();
-                      setState(() {
-                        _queryController.clear();
-                      });
-                      _searchBloc.add(const SearchClearQuery());
-                    },
-                    icon: const Icon(Icons.clear, size: 16),
-                    label: const Text('Clear query'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textMuted,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

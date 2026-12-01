@@ -4,6 +4,8 @@ import 'search_event.dart';
 import 'search_state.dart';
 
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
+  static const int minQueryLength = 3;
+
   final ISearchRepository _repository;
 
   SearchBloc({ISearchRepository? repository, SearchState? initialState})
@@ -24,11 +26,13 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     Emitter<SearchState> emit,
   ) async {
     final query = event.query.trim();
-    if (query.isEmpty) {
+    if (query.isEmpty || query.length < minQueryLength) {
       emit(state.copyWith(
         status: SearchStatus.initial,
-        query: '',
+        query: query,
         searchResults: const [],
+        selectedIds: const {},
+        isSelectionMode: false,
         clearError: true,
       ));
       return;
@@ -84,7 +88,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     SearchRetry event,
     Emitter<SearchState> emit,
   ) async {
-    if (state.query.trim().isEmpty) return;
+    if (state.query.trim().length < minQueryLength) return;
     add(SearchQuerySubmitted(state.query, libraryDocs: event.libraryDocs));
   }
 
