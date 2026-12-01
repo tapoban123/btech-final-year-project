@@ -17,6 +17,7 @@ _DocumentMetadataModel _$DocumentMetadataModelFromJson(
   createdAt: json['created_at'] as String?,
   cloudinaryUrl: json['cloudinary_url'] as String?,
   mimeType: json['mime_type'] as String?,
+  transcriptionUrl: json['transcription_url'] as String?,
 );
 
 Map<String, dynamic> _$DocumentMetadataModelToJson(
@@ -30,6 +31,7 @@ Map<String, dynamic> _$DocumentMetadataModelToJson(
   'created_at': instance.createdAt,
   'cloudinary_url': instance.cloudinaryUrl,
   'mime_type': instance.mimeType,
+  'transcription_url': instance.transcriptionUrl,
 };
 
 _DocumentsResponseModel _$DocumentsResponseModelFromJson(

@@ -16,6 +16,9 @@ abstract class DocumentUploadResponseModel with _$DocumentUploadResponseModel {
     @Default('completed') String status,
     @Default('') String message,
     @JsonKey(name: 'cloudinary_public_id') String? cloudinaryPublicId,
+    @JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,
+    @JsonKey(name: 'transcription_public_id') String? transcriptionPublicId,
+    @JsonKey(name: 'transcription_url') String? transcriptionUrl,
   }) = _DocumentUploadResponseModel;
 
   String get resolvedId => (documentId != null && documentId!.isNotEmpty)

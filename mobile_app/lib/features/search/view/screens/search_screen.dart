@@ -206,6 +206,23 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
               const Divider(),
+              if (item.type == DocumentType.audio &&
+                  ((item.transcriptionUrl?.isNotEmpty ?? false) ||
+                      (item.transcriptionFilePath?.isNotEmpty ?? false)))
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('View Transcription'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    FilePreviewScreen.push(
+                      context,
+                      title: '${item.title} (Transcript)',
+                      type: DocumentType.docx,
+                      url: item.transcriptionUrl,
+                      filePath: item.transcriptionFilePath,
+                    );
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.chat_outlined),
                 title: const Text('Chat with this Document'),
@@ -588,6 +605,15 @@ class _SearchScreenState extends State<SearchScreen> {
           onToggleSelect: () =>
               _searchBloc.add(SearchToggleDocumentSelection(doc.id)),
           onMoreTap: () => _showItemOptionsModal(context, doc),
+          onViewTranscriptionTap: () {
+            FilePreviewScreen.push(
+              context,
+              title: '${doc.title} (Transcript)',
+              type: DocumentType.docx,
+              url: doc.transcriptionUrl,
+              filePath: doc.transcriptionFilePath,
+            );
+          },
         );
       },
     );

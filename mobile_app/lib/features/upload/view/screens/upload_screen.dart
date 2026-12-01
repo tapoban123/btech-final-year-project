@@ -460,6 +460,8 @@ class _UploadScreenState extends State<UploadScreen> {
       case 'm4a':
       case 'wav':
       case 'aac':
+      case 'ogg':
+      case 'flac':
         return DocumentType.audio;
       default:
         return DocumentType.pdf;

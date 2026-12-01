@@ -51,6 +51,43 @@ void main() {
       verify(() => mockApiClient.getDocuments()).called(1);
     });
 
+    test('getDocuments maps audio document with cloudinaryUrl and transcriptionUrl',
+        () async {
+      when(() => mockApiClient.getDocuments()).thenAnswer(
+        (_) async => const DocumentsResponseModel(
+          documents: [
+            DocumentMetadataModel(
+              documentId: 'audio_1',
+              filename: 'Standup.m4a',
+              sizeBytes: 204800,
+              status: 'completed',
+              createdAt: '2026-12-01T08:00:00.000Z',
+              cloudinaryUrl: 'https://res.cloudinary.com/test/video/upload/Standup.m4a',
+              mimeType: 'audio/m4a',
+              transcriptionUrl: 'https://res.cloudinary.com/test/raw/upload/Standup_transcript.txt',
+            ),
+            DocumentMetadataModel(
+              documentId: 'audio_2',
+              filename: 'Lecture.ogg',
+              sizeBytes: 1024,
+              status: 'completed',
+              mimeType: 'audio/ogg',
+            ),
+          ],
+        ),
+      );
+
+      final result = await repository.getDocuments();
+
+      expect(result.length, 2);
+      expect(result[0].type, DocumentType.audio);
+      expect(result[0].cloudinaryUrl, 'https://res.cloudinary.com/test/video/upload/Standup.m4a');
+      expect(result[0].transcriptionUrl, 'https://res.cloudinary.com/test/raw/upload/Standup_transcript.txt');
+      expect(result[0].fileSize, '200 KB');
+      expect(result[1].type, DocumentType.audio);
+      expect(result[1].transcriptionUrl, isNull);
+    });
+
     test('getDocuments handles empty response list correctly', () async {
       when(() => mockApiClient.getDocuments()).thenAnswer(
         (_) async => const DocumentsResponseModel(documents: []),

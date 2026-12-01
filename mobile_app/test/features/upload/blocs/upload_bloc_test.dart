@@ -268,7 +268,71 @@ void main() {
     );
 
     blocTest<UploadBloc, UploadState>(
-      'excludes audio files from upload on ConfirmAndUploadAll',
+      'uploads paired audio + transcription via uploadAudioFile on ConfirmAndUploadAll',
+      build: () {
+        when(() => mockRepository.uploadAudioFile(
+              audioFilename: 'Voice_Memo.wav',
+              audioFilePath: '/tmp/Voice_Memo.wav',
+              transcriptionFilePath: '/tmp/Voice_Memo_transcript.txt',
+              fileSize: 1024,
+              onProgress: any(named: 'onProgress'),
+            )).thenAnswer(
+          (_) async => const UploadItem(
+            id: 'audio_srv_1',
+            title: 'Voice_Memo.wav',
+            type: DocumentType.audio,
+            stageDescription: 'Uploaded',
+            status: UploadProcessingStatus.completed,
+            filePath: '/tmp/Voice_Memo.wav',
+            transcriptionFilePath: '/tmp/Voice_Memo_transcript.txt',
+            fileSize: 1024,
+          ),
+        );
+        return UploadBloc(
+          repository: mockRepository,
+          audioRecordingService: mockAudioService,
+        );
+      },
+      seed: () => const UploadState(
+        recentUploads: [
+          UploadItem(
+            id: 'voice_1',
+            title: 'Voice_Memo.wav',
+            type: DocumentType.audio,
+            stageDescription: '1 KB',
+            status: UploadProcessingStatus.queued,
+            filePath: '/tmp/Voice_Memo.wav',
+            transcriptionFilePath: '/tmp/Voice_Memo_transcript.txt',
+            fileSize: 1024,
+          ),
+        ],
+      ),
+      act: (bloc) => bloc.add(const ConfirmAndUploadAll()),
+      expect: () => [
+        predicate<UploadState>((s) =>
+            s.isUploading &&
+            s.status == UploadScreenStatus.loading &&
+            s.recentUploads.first.status == UploadProcessingStatus.processing),
+        predicate<UploadState>((s) =>
+            !s.isUploading &&
+            s.status == UploadScreenStatus.success &&
+            s.hasUploadedFiles &&
+            s.uploadedCount == 1 &&
+            s.recentUploads.first.status == UploadProcessingStatus.completed),
+      ],
+      verify: (_) {
+        verify(() => mockRepository.uploadAudioFile(
+              audioFilename: 'Voice_Memo.wav',
+              audioFilePath: '/tmp/Voice_Memo.wav',
+              transcriptionFilePath: '/tmp/Voice_Memo_transcript.txt',
+              fileSize: 1024,
+              onProgress: any(named: 'onProgress'),
+            )).called(1);
+      },
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'emits failure when ConfirmAndUploadAll is tapped while audio is still transcribing',
       build: () => UploadBloc(
         repository: mockRepository,
         audioRecordingService: mockAudioService,
@@ -276,11 +340,13 @@ void main() {
       seed: () => const UploadState(
         recentUploads: [
           UploadItem(
-            id: 'voice_1',
-            title: 'Voice_Memo.wav',
+            id: 'voice_transcribing',
+            title: 'Live_Memo.wav',
             type: DocumentType.audio,
-            stageDescription: 'Recorded voice',
+            stageDescription: 'Transcribing audio...',
             status: UploadProcessingStatus.queued,
+            isTranscribing: true,
+            filePath: '/tmp/Live_Memo.wav',
           ),
         ],
       ),
@@ -289,14 +355,49 @@ void main() {
         predicate<UploadState>((s) =>
             !s.isUploading &&
             s.status == UploadScreenStatus.failure &&
-            s.errorMessage!.contains('Audio files are stored locally')),
+            s.errorMessage!.contains('wait for audio transcription')),
       ],
       verify: (_) {
-        verifyNever(() => mockRepository.uploadFile(any(), any(),
-            filePath: any(named: 'filePath'),
-            fileSize: any(named: 'fileSize'),
-            onProgress: any(named: 'onProgress')));
+        verifyNever(() => mockRepository.uploadAudioFile(
+              audioFilename: any(named: 'audioFilename'),
+              audioFilePath: any(named: 'audioFilePath'),
+              transcriptionFilePath: any(named: 'transcriptionFilePath'),
+              fileSize: any(named: 'fileSize'),
+              onProgress: any(named: 'onProgress'),
+            ));
       },
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'fails audio upload when transcriptionFilePath is missing',
+      build: () => UploadBloc(
+        repository: mockRepository,
+        audioRecordingService: mockAudioService,
+      ),
+      seed: () => const UploadState(
+        recentUploads: [
+          UploadItem(
+            id: 'voice_no_txt',
+            title: 'Voice_Memo.wav',
+            type: DocumentType.audio,
+            stageDescription: 'Transcription failed',
+            status: UploadProcessingStatus.queued,
+            filePath: '/tmp/Voice_Memo.wav',
+          ),
+        ],
+      ),
+      act: (bloc) => bloc.add(const ConfirmAndUploadAll()),
+      expect: () => [
+        predicate<UploadState>((s) =>
+            s.isUploading &&
+            s.status == UploadScreenStatus.loading &&
+            s.recentUploads.first.status == UploadProcessingStatus.processing),
+        predicate<UploadState>((s) =>
+            !s.isUploading &&
+            s.status == UploadScreenStatus.failure &&
+            s.recentUploads.first.status == UploadProcessingStatus.failed &&
+            s.errorMessage!.contains('requires a completed transcription')),
+      ],
     );
 
     blocTest<UploadBloc, UploadState>(

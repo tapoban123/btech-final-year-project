@@ -278,7 +278,7 @@ as String,
 /// @nodoc
 mixin _$QueryCitationModel {
 
-@JsonKey(name: 'document_id') String get documentId;@JsonKey(name: 'document_name') String get documentName; int get page; String? get snippet;@JsonKey(name: 'cloudinary_url') String? get cloudinaryUrl;@JsonKey(name: 'mime_type') String? get mimeType;
+@JsonKey(name: 'document_id') String get documentId;@JsonKey(name: 'document_name') String get documentName; int get page; String? get snippet;@JsonKey(name: 'cloudinary_url') String? get cloudinaryUrl;@JsonKey(name: 'mime_type') String? get mimeType;@JsonKey(name: 'transcription_url') String? get transcriptionUrl;
 /// Create a copy of QueryCitationModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -291,16 +291,16 @@ $QueryCitationModelCopyWith<QueryCitationModel> get copyWith => _$QueryCitationM
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueryCitationModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.documentName, documentName) || other.documentName == documentName)&&(identical(other.page, page) || other.page == page)&&(identical(other.snippet, snippet) || other.snippet == snippet)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueryCitationModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.documentName, documentName) || other.documentName == documentName)&&(identical(other.page, page) || other.page == page)&&(identical(other.snippet, snippet) || other.snippet == snippet)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.transcriptionUrl, transcriptionUrl) || other.transcriptionUrl == transcriptionUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,documentId,documentName,page,snippet,cloudinaryUrl,mimeType);
+int get hashCode => Object.hash(runtimeType,documentId,documentName,page,snippet,cloudinaryUrl,mimeType,transcriptionUrl);
 
 @override
 String toString() {
-  return 'QueryCitationModel(documentId: $documentId, documentName: $documentName, page: $page, snippet: $snippet, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType)';
+  return 'QueryCitationModel(documentId: $documentId, documentName: $documentName, page: $page, snippet: $snippet, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType, transcriptionUrl: $transcriptionUrl)';
 }
 
 
@@ -311,7 +311,7 @@ abstract mixin class $QueryCitationModelCopyWith<$Res>  {
   factory $QueryCitationModelCopyWith(QueryCitationModel value, $Res Function(QueryCitationModel) _then) = _$QueryCitationModelCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'document_id') String documentId,@JsonKey(name: 'document_name') String documentName, int page, String? snippet,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType
+@JsonKey(name: 'document_id') String documentId,@JsonKey(name: 'document_name') String documentName, int page, String? snippet,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType,@JsonKey(name: 'transcription_url') String? transcriptionUrl
 });
 
 
@@ -328,7 +328,7 @@ class _$QueryCitationModelCopyWithImpl<$Res>
 
 /// Create a copy of QueryCitationModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? documentId = null,Object? documentName = null,Object? page = null,Object? snippet = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? documentId = null,Object? documentName = null,Object? page = null,Object? snippet = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,Object? transcriptionUrl = freezed,}) {
   return _then(_self.copyWith(
 documentId: null == documentId ? _self.documentId : documentId // ignore: cast_nullable_to_non_nullable
 as String,documentName: null == documentName ? _self.documentName : documentName // ignore: cast_nullable_to_non_nullable
@@ -336,6 +336,7 @@ as String,page: null == page ? _self.page : page // ignore: cast_nullable_to_non
 as int,snippet: freezed == snippet ? _self.snippet : snippet // ignore: cast_nullable_to_non_nullable
 as String?,cloudinaryUrl: freezed == cloudinaryUrl ? _self.cloudinaryUrl : cloudinaryUrl // ignore: cast_nullable_to_non_nullable
 as String?,mimeType: freezed == mimeType ? _self.mimeType : mimeType // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionUrl: freezed == transcriptionUrl ? _self.transcriptionUrl : transcriptionUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -421,10 +422,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId, @JsonKey(name: 'document_name')  String documentName,  int page,  String? snippet, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId, @JsonKey(name: 'document_name')  String documentName,  int page,  String? snippet, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _QueryCitationModel() when $default != null:
-return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_that.cloudinaryUrl,_that.mimeType);case _:
+return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_that.cloudinaryUrl,_that.mimeType,_that.transcriptionUrl);case _:
   return orElse();
 
 }
@@ -442,10 +443,10 @@ return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId, @JsonKey(name: 'document_name')  String documentName,  int page,  String? snippet, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId, @JsonKey(name: 'document_name')  String documentName,  int page,  String? snippet, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)  $default,) {final _that = this;
 switch (_that) {
 case _QueryCitationModel():
-return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_that.cloudinaryUrl,_that.mimeType);case _:
+return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_that.cloudinaryUrl,_that.mimeType,_that.transcriptionUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -462,10 +463,10 @@ return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'document_id')  String documentId, @JsonKey(name: 'document_name')  String documentName,  int page,  String? snippet, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'document_id')  String documentId, @JsonKey(name: 'document_name')  String documentName,  int page,  String? snippet, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _QueryCitationModel() when $default != null:
-return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_that.cloudinaryUrl,_that.mimeType);case _:
+return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_that.cloudinaryUrl,_that.mimeType,_that.transcriptionUrl);case _:
   return null;
 
 }
@@ -477,7 +478,7 @@ return $default(_that.documentId,_that.documentName,_that.page,_that.snippet,_th
 @JsonSerializable()
 
 class _QueryCitationModel implements QueryCitationModel {
-  const _QueryCitationModel({@JsonKey(name: 'document_id') this.documentId = '', @JsonKey(name: 'document_name') this.documentName = '', this.page = 1, this.snippet, @JsonKey(name: 'cloudinary_url') this.cloudinaryUrl, @JsonKey(name: 'mime_type') this.mimeType});
+  const _QueryCitationModel({@JsonKey(name: 'document_id') this.documentId = '', @JsonKey(name: 'document_name') this.documentName = '', this.page = 1, this.snippet, @JsonKey(name: 'cloudinary_url') this.cloudinaryUrl, @JsonKey(name: 'mime_type') this.mimeType, @JsonKey(name: 'transcription_url') this.transcriptionUrl});
   factory _QueryCitationModel.fromJson(Map<String, dynamic> json) => _$QueryCitationModelFromJson(json);
 
 @override@JsonKey(name: 'document_id') final  String documentId;
@@ -486,6 +487,7 @@ class _QueryCitationModel implements QueryCitationModel {
 @override final  String? snippet;
 @override@JsonKey(name: 'cloudinary_url') final  String? cloudinaryUrl;
 @override@JsonKey(name: 'mime_type') final  String? mimeType;
+@override@JsonKey(name: 'transcription_url') final  String? transcriptionUrl;
 
 /// Create a copy of QueryCitationModel
 /// with the given fields replaced by the non-null parameter values.
@@ -500,16 +502,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueryCitationModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.documentName, documentName) || other.documentName == documentName)&&(identical(other.page, page) || other.page == page)&&(identical(other.snippet, snippet) || other.snippet == snippet)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueryCitationModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.documentName, documentName) || other.documentName == documentName)&&(identical(other.page, page) || other.page == page)&&(identical(other.snippet, snippet) || other.snippet == snippet)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.transcriptionUrl, transcriptionUrl) || other.transcriptionUrl == transcriptionUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,documentId,documentName,page,snippet,cloudinaryUrl,mimeType);
+int get hashCode => Object.hash(runtimeType,documentId,documentName,page,snippet,cloudinaryUrl,mimeType,transcriptionUrl);
 
 @override
 String toString() {
-  return 'QueryCitationModel(documentId: $documentId, documentName: $documentName, page: $page, snippet: $snippet, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType)';
+  return 'QueryCitationModel(documentId: $documentId, documentName: $documentName, page: $page, snippet: $snippet, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType, transcriptionUrl: $transcriptionUrl)';
 }
 
 
@@ -520,7 +522,7 @@ abstract mixin class _$QueryCitationModelCopyWith<$Res> implements $QueryCitatio
   factory _$QueryCitationModelCopyWith(_QueryCitationModel value, $Res Function(_QueryCitationModel) _then) = __$QueryCitationModelCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'document_id') String documentId,@JsonKey(name: 'document_name') String documentName, int page, String? snippet,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType
+@JsonKey(name: 'document_id') String documentId,@JsonKey(name: 'document_name') String documentName, int page, String? snippet,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType,@JsonKey(name: 'transcription_url') String? transcriptionUrl
 });
 
 
@@ -537,7 +539,7 @@ class __$QueryCitationModelCopyWithImpl<$Res>
 
 /// Create a copy of QueryCitationModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? documentId = null,Object? documentName = null,Object? page = null,Object? snippet = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? documentId = null,Object? documentName = null,Object? page = null,Object? snippet = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,Object? transcriptionUrl = freezed,}) {
   return _then(_QueryCitationModel(
 documentId: null == documentId ? _self.documentId : documentId // ignore: cast_nullable_to_non_nullable
 as String,documentName: null == documentName ? _self.documentName : documentName // ignore: cast_nullable_to_non_nullable
@@ -545,6 +547,7 @@ as String,page: null == page ? _self.page : page // ignore: cast_nullable_to_non
 as int,snippet: freezed == snippet ? _self.snippet : snippet // ignore: cast_nullable_to_non_nullable
 as String?,cloudinaryUrl: freezed == cloudinaryUrl ? _self.cloudinaryUrl : cloudinaryUrl // ignore: cast_nullable_to_non_nullable
 as String?,mimeType: freezed == mimeType ? _self.mimeType : mimeType // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionUrl: freezed == transcriptionUrl ? _self.transcriptionUrl : transcriptionUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

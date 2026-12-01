@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../documents/cubits/document_deletion_cubit.dart';
 import '../../repository/models/document_item.dart';
 
@@ -11,6 +12,7 @@ class DocumentCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onMoreTap;
+  final VoidCallback? onViewTranscriptionTap;
   final bool isSelectionMode;
   final String? badgeText;
   final bool? isDeleting;
@@ -23,6 +25,7 @@ class DocumentCard extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onMoreTap,
+    this.onViewTranscriptionTap,
     this.badgeText,
     this.isDeleting,
   });
@@ -61,75 +64,138 @@ class DocumentCard extends StatelessWidget {
             width: 1.0,
           ),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Selection indicator (only when selection mode is enabled)
-            if (isSelectionMode) ...[
-              _buildSelectionCircle(),
-              const SizedBox(width: 12),
-            ],
-
-            // Document Type Icon Badge (40x40)
-
-            _buildIconBadge(),
-            const SizedBox(width: 12),
-
-            // Title & Metadata
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelLg.copyWith(
-                      color: AppColors.primary,
-                      fontWeight:
-                          item.isSelected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  _buildMetadataRow(),
+            Row(
+              children: [
+                // Selection indicator (only when selection mode is enabled)
+                if (isSelectionMode) ...[
+                  _buildSelectionCircle(),
+                  const SizedBox(width: 12),
                 ],
-              ),
-            ),
 
-            // More Options (Kebab Menu) or In-Progress Deletion Spinner
-            if (deleting)
-              const SizedBox(
-                width: 32,
-                height: 32,
-                child: Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.0,
-                      color: AppColors.error,
+                // Document Type Icon Badge (40x40)
+                _buildIconBadge(),
+                const SizedBox(width: 12),
+
+                // Title & Metadata
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelLg.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: item.isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      _buildMetadataRow(),
+                    ],
+                  ),
+                ),
+
+                // More Options (Kebab Menu) or In-Progress Deletion Spinner
+                if (deleting)
+                  const SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.0,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  IconButton(
+                    icon: const Icon(
+                      Icons.more_vert,
+                      size: 20,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                    splashRadius: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    onPressed: onMoreTap ?? () {},
+                  ),
+              ],
+            ),
+            if (_hasTranscription) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: Key('view_transcription_button_${item.id}'),
+                  onPressed: (isSelectionMode || deleting)
+                      ? null
+                      : (onViewTranscriptionTap ??
+                          () => _openTranscriptionPreview(context)),
+                  icon: const Icon(
+                    Icons.description_outlined,
+                    size: 16,
+                    color: AppColors.secondary,
+                  ),
+                  label: Text(
+                    'View Transcription',
+                    style: AppTypography.labelMd.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.audioBg.withValues(alpha: 0.55),
+                    side: BorderSide(
+                      color: AppColors.secondary.withValues(alpha: 0.28),
+                      width: 1.0,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: const Size(double.infinity, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 ),
-              )
-            else
-              IconButton(
-                icon: const Icon(
-                  Icons.more_vert,
-                  size: 20,
-                  color: AppColors.onSurfaceVariant,
-                ),
-                splashRadius: 18,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 32,
-                  minHeight: 32,
-                ),
-                onPressed: onMoreTap ?? () {},
               ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  bool get _hasTranscription =>
+      item.type == DocumentType.audio &&
+      ((item.transcriptionUrl != null && item.transcriptionUrl!.isNotEmpty) ||
+          (item.transcriptionFilePath != null &&
+              item.transcriptionFilePath!.isNotEmpty));
+
+  void _openTranscriptionPreview(BuildContext context) {
+    FilePreviewScreen.push(
+      context,
+      title: '${item.title} (Transcript)',
+      type: DocumentType.docx,
+      url: item.transcriptionUrl,
+      filePath: item.transcriptionFilePath,
     );
   }
 

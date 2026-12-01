@@ -16,6 +16,7 @@ abstract class DocumentMetadataModel with _$DocumentMetadataModel {
     @JsonKey(name: 'created_at') String? createdAt,
     @JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,
     @JsonKey(name: 'mime_type') String? mimeType,
+    @JsonKey(name: 'transcription_url') String? transcriptionUrl,
   }) = _DocumentMetadataModel;
 
   String get resolvedId => documentId.isNotEmpty ? documentId : id;

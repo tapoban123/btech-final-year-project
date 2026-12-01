@@ -22,6 +22,7 @@ _QueryCitationModel _$QueryCitationModelFromJson(Map<String, dynamic> json) =>
       snippet: json['snippet'] as String?,
       cloudinaryUrl: json['cloudinary_url'] as String?,
       mimeType: json['mime_type'] as String?,
+      transcriptionUrl: json['transcription_url'] as String?,
     );
 
 Map<String, dynamic> _$QueryCitationModelToJson(_QueryCitationModel instance) =>
@@ -32,6 +33,7 @@ Map<String, dynamic> _$QueryCitationModelToJson(_QueryCitationModel instance) =>
       'snippet': instance.snippet,
       'cloudinary_url': instance.cloudinaryUrl,
       'mime_type': instance.mimeType,
+      'transcription_url': instance.transcriptionUrl,
     };
 
 _MultiDocumentQueryResponseModel _$MultiDocumentQueryResponseModelFromJson(

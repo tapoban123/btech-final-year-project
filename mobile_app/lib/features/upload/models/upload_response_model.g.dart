@@ -17,6 +17,9 @@ _DocumentUploadResponseModel _$DocumentUploadResponseModelFromJson(
   status: json['status'] as String? ?? 'completed',
   message: json['message'] as String? ?? '',
   cloudinaryPublicId: json['cloudinary_public_id'] as String?,
+  cloudinaryUrl: json['cloudinary_url'] as String?,
+  transcriptionPublicId: json['transcription_public_id'] as String?,
+  transcriptionUrl: json['transcription_url'] as String?,
 );
 
 Map<String, dynamic> _$DocumentUploadResponseModelToJson(
@@ -30,6 +33,9 @@ Map<String, dynamic> _$DocumentUploadResponseModelToJson(
   'status': instance.status,
   'message': instance.message,
   'cloudinary_public_id': instance.cloudinaryPublicId,
+  'cloudinary_url': instance.cloudinaryUrl,
+  'transcription_public_id': instance.transcriptionPublicId,
+  'transcription_url': instance.transcriptionUrl,
 };
 
 _DocumentBatchUploadResponseModel _$DocumentBatchUploadResponseModelFromJson(

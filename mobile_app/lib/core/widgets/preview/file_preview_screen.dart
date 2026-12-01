@@ -117,8 +117,13 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     // 2. If remote URL is provided, check cache or download with loader
     final url = widget.url;
     if (url != null && url.trim().isNotEmpty) {
+      final cacheFilename = (_isTextDocument &&
+              !widget.title.toLowerCase().endsWith('.txt'))
+          ? '${widget.title}.txt'
+          : widget.title;
+
       final cached =
-          await _cacheService.getCachedFilePath(url, filename: widget.title);
+          await _cacheService.getCachedFilePath(url, filename: cacheFilename);
       if (cached != null) {
         if (mounted) {
           setState(() {
@@ -142,7 +147,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
       try {
         final downloadedPath = await _cacheService.downloadAndCache(
           url,
-          filename: widget.title,
+          filename: cacheFilename,
           onProgress: (progress, received, total) {
             if (mounted) {
               setState(() {
@@ -180,9 +185,11 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
   }
 
   bool get _isTextDocument {
-    final path = _resolvedFilePath ?? widget.filePath ?? '';
+    final path = (_resolvedFilePath ?? widget.filePath ?? '').toLowerCase();
+    final url = (widget.url ?? '').toLowerCase();
     final title = widget.title.toLowerCase();
-    return path.toLowerCase().endsWith('.txt') ||
+    return path.endsWith('.txt') ||
+        url.endsWith('.txt') ||
         title.endsWith('.txt') ||
         title.contains('transcript');
   }

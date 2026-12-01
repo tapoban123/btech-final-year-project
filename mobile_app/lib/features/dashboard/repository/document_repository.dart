@@ -52,14 +52,9 @@ class DocumentRepository implements IDocumentRepository {
         ? DateTime.tryParse(doc.createdAt!) ?? DateTime.now()
         : DateTime.now();
 
-    final durationStr =
-        isAudio ? '${AppFormatters.formatDuration(865)} min' : null;
-
-    final fileSizeStr = isAudio
-        ? (durationStr ?? '')
-        : (doc.sizeBytes > 0
-            ? AppFormatters.formatBytes(doc.sizeBytes)
-            : '0 B');
+    final fileSizeStr = doc.sizeBytes > 0
+        ? AppFormatters.formatBytes(doc.sizeBytes)
+        : (isAudio ? 'Audio' : '0 B');
 
     return DocumentItem(
       id: doc.resolvedId,
@@ -72,9 +67,12 @@ class DocumentRepository implements IDocumentRepository {
           doc.status == 'Parsed' ||
           doc.status == 'Voice Transcribed' ||
           doc.status == 'Analyzed',
-      duration: durationStr,
+      duration: isAudio && doc.sizeBytes > 0
+          ? AppFormatters.formatBytes(doc.sizeBytes)
+          : null,
       isSelected: false,
       cloudinaryUrl: doc.cloudinaryUrl,
+      transcriptionUrl: doc.transcriptionUrl,
     );
   }
 
@@ -90,7 +88,10 @@ class DocumentRepository implements IDocumentRepository {
     if (mimeType.startsWith('audio/') ||
         lower.endsWith('.mp3') ||
         lower.endsWith('.wav') ||
-        lower.endsWith('.m4a')) {
+        lower.endsWith('.m4a') ||
+        lower.endsWith('.aac') ||
+        lower.endsWith('.ogg') ||
+        lower.endsWith('.flac')) {
       return DocumentType.audio;
     }
     if (lower.endsWith('.docx') || lower.endsWith('.doc')) {

@@ -23,6 +23,7 @@ abstract class QueryCitationModel with _$QueryCitationModel {
     String? snippet,
     @JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,
     @JsonKey(name: 'mime_type') String? mimeType,
+    @JsonKey(name: 'transcription_url') String? transcriptionUrl,
   }) = _QueryCitationModel;
 
   factory QueryCitationModel.fromJson(Map<String, dynamic> json) =>
