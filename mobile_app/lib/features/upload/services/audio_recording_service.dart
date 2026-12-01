@@ -27,7 +27,7 @@ class AudioRecordingService implements IAudioRecordingService {
   @override
   Future<void> start({String? path}) async {
     const config = RecordConfig(
-      encoder: AudioEncoder.pcm16bits,
+      encoder: AudioEncoder.wav,
       sampleRate: 16000,
       numChannels: 1,
     );

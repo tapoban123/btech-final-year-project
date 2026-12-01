@@ -322,6 +322,11 @@ void main() {
       );
       expect(recordBtn.onPressed, isNotNull);
 
+      final doneBtn = tester.widget<IconButton>(
+        find.byKey(const Key('voice_recorder_done_button')),
+      );
+      expect(doneBtn.onPressed, isNull);
+
       await tester.tap(find.byKey(const Key('voice_recorder_record_button')));
       expect(recorded, isTrue);
       expect(done, isFalse);

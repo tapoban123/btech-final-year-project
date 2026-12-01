@@ -613,7 +613,38 @@ void main() {
       expect: () => [
         predicate<UploadState>((s) =>
             !s.recentUploads.first.isTranscribing &&
+            s.status == UploadScreenStatus.failure &&
             s.errorMessage!.contains('Engine error')),
+      ],
+    );
+
+    blocTest<UploadBloc, UploadState>(
+      'StopAndSaveVoiceRecording emits failure when no audio path is captured',
+      build: () {
+        when(() => mockAudioService.stop()).thenAnswer((_) async => null);
+        return UploadBloc(
+          repository: mockRepository,
+          audioRecordingService: mockAudioService,
+          transcriptionService: mockTranscriptionService,
+        );
+      },
+      seed: () => const UploadState(
+        isRecordingCardVisible: true,
+        isRecording: true,
+        recordingDurationSeconds: 10,
+      ),
+      act: (bloc) => bloc.add(const StopAndSaveVoiceRecording()),
+      expect: () => [
+        const UploadState(
+          isRecordingCardVisible: true,
+          isRecording: false,
+          recordingDurationSeconds: 10,
+        ),
+        predicate<UploadState>((s) =>
+            !s.isRecordingCardVisible &&
+            s.recentUploads.isEmpty &&
+            s.status == UploadScreenStatus.failure &&
+            s.errorMessage!.contains('No audio recording')),
       ],
     );
 

@@ -427,17 +427,32 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
 
     try {
       final filePath = await _audioRecordingService.stop();
-      final memoId = 'voice_${DateTime.now().millisecondsSinceEpoch}';
-      final title =
-          'Voice_Recording_${DateTime.now().millisecondsSinceEpoch}.wav';
       final isAudioValid = filePath != null && filePath.isNotEmpty;
       int? fileSize;
+      var hasEmptyFile = false;
       if (isAudioValid) {
         final recordedFile = File(filePath);
         if (recordedFile.existsSync()) {
           fileSize = recordedFile.lengthSync();
+          hasEmptyFile = fileSize == 0;
         }
       }
+
+      if (!isAudioValid || hasEmptyFile) {
+        emit(state.copyWith(
+          isRecordingCardVisible: false,
+          recordingDurationSeconds: 0,
+          currentAmplitude: 0.0,
+          status: UploadScreenStatus.failure,
+          errorMessage:
+              'No audio recording was captured. Check microphone access and try again.',
+        ));
+        return;
+      }
+
+      final memoId = 'voice_${DateTime.now().millisecondsSinceEpoch}';
+      final title =
+          'Voice_Recording_${DateTime.now().millisecondsSinceEpoch}.wav';
       final sizeDesc = (fileSize != null && fileSize > 0)
           ? AppFormatters.formatBytes(fileSize)
           : '';
@@ -450,7 +465,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         status: UploadProcessingStatus.queued,
         filePath: filePath,
         fileSize: fileSize,
-        isTranscribing: isAudioValid,
+        isTranscribing: true,
       );
 
       final updated = List.of(state.recentUploads)..insert(0, stagedMemo);
@@ -462,9 +477,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         status: UploadScreenStatus.success,
       ));
 
-      if (isAudioValid) {
-        add(TranscribeAudioItem(itemId: memoId, audioPath: filePath));
-      }
+      add(TranscribeAudioItem(itemId: memoId, audioPath: filePath));
     } catch (e) {
       emit(state.copyWith(
         status: UploadScreenStatus.failure,
@@ -589,6 +602,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     emit(state.copyWith(
       recentUploads: updated,
       isDownloadingModel: false,
+      status: UploadScreenStatus.failure,
       errorMessage: 'Audio transcription failed: ${event.error}',
     ));
   }

@@ -209,7 +209,7 @@ class VoiceRecordingCard extends StatelessWidget {
                   shape: const CircleBorder(),
                   elevation: isRecording ? 2 : 0,
                 ),
-                onPressed: onDone,
+                onPressed: isRecording ? onDone : null,
               ),
             ],
           ),
