@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mobile_app/features/upload/services/audio_converter_service.dart';
 import 'package:mobile_app/features/upload/services/whisper_ffi_binding.dart';
 import 'package:mobile_app/features/upload/services/whisper_transcription_service.dart';
 
@@ -9,11 +10,15 @@ class MockDio extends Mock implements Dio {}
 
 class MockWhisperFfiBinding extends Mock implements IWhisperFfiBinding {}
 
+class MockAudioConverterService extends Mock
+    implements IAudioConverterService {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late MockDio mockDio;
   late MockWhisperFfiBinding mockFfiBinding;
+  late MockAudioConverterService mockAudioConverter;
   late WhisperTranscriptionService service;
   late Directory tempDir;
 
@@ -24,10 +29,14 @@ void main() {
   setUp(() async {
     mockDio = MockDio();
     mockFfiBinding = MockWhisperFfiBinding();
+    mockAudioConverter = MockAudioConverterService();
+    when(() => mockAudioConverter.convertToWav16k(any()))
+        .thenAnswer((inv) async => inv.positionalArguments.first as String);
     tempDir = await Directory.systemTemp.createTemp('whisper_test_');
     service = WhisperTranscriptionService(
       dio: mockDio,
       ffiBinding: mockFfiBinding,
+      audioConverter: mockAudioConverter,
       docsDirProvider: () async => tempDir,
       tempDirProvider: () async => tempDir,
     );
@@ -122,6 +131,45 @@ void main() {
       if (resultFile.existsSync()) {
         await resultFile.delete();
       }
+    });
+
+    test(
+        'converts non-16kHz audio and cleans up temporary converted wav after transcription',
+        () async {
+      final originalMp3 = File('${tempDir.path}/lecture.mp3');
+      await originalMp3.writeAsString('fake mp3');
+
+      final convertedWav = File('${tempDir.path}/whisper_16k_temp.wav');
+      await convertedWav.writeAsString('fake 16k wav');
+
+      when(() => mockAudioConverter.convertToWav16k(originalMp3.path))
+          .thenAnswer((_) async => convertedWav.path);
+
+      when(() => mockFfiBinding.transcribe(
+            modelPath: any(named: 'modelPath'),
+            wavPath: convertedWav.path,
+            outputTxtPath: any(named: 'outputTxtPath'),
+            language: any(named: 'language'),
+          )).thenAnswer((inv) async {
+        final outPath = inv.namedArguments[#outputTxtPath] as String;
+        await File(outPath).writeAsString('Converted speech transcript');
+        return 0;
+      });
+
+      final modelPath = await service.getModelPath();
+      final dummyModel = File(modelPath);
+      await dummyModel.create(recursive: true);
+      await dummyModel.writeAsBytes(List<int>.filled(1024 * 1024 + 10, 0));
+
+      final resultFile = await service.transcribeAudioToFile(originalMp3.path);
+
+      expect(resultFile.existsSync(), isTrue);
+      expect(await resultFile.readAsString(), 'Converted speech transcript');
+      // Original mp3 untouched, temporary 16k wav deleted
+      expect(originalMp3.existsSync(), isTrue);
+      expect(convertedWav.existsSync(), isFalse);
+      verify(() => mockAudioConverter.convertToWav16k(originalMp3.path))
+          .called(1);
     });
   });
 }
