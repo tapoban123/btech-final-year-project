@@ -80,7 +80,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       id: 'staged_${event.filename}_${DateTime.now().microsecondsSinceEpoch}',
       title: event.filename,
       type: event.type,
-      stageDescription: isAudio ? 'Transcribing audio...' : sizeDesc,
+      stageDescription: sizeDesc,
       status: UploadProcessingStatus.queued,
       filePath: event.filePath,
       fileSize: event.fileSize,
@@ -121,7 +121,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
         id: itemId,
         title: file.filename,
         type: file.type,
-        stageDescription: isAudio ? 'Transcribing audio...' : sizeDesc,
+        stageDescription: sizeDesc,
         status: UploadProcessingStatus.queued,
         filePath: file.filePath,
         fileSize: file.fileSize,
@@ -180,7 +180,6 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
           return item.copyWith(
             status: UploadProcessingStatus.processing,
             progress: 0.0,
-            stageDescription: 'Uploading 0%...',
           );
         }
         return item;
@@ -251,10 +250,8 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
   ) {
     final updatedList = state.recentUploads.map((item) {
       if (item.id == event.itemId) {
-        final percent = (event.progress * 100).toInt();
         return item.copyWith(
           progress: event.progress,
-          stageDescription: 'Uploading $percent%...',
         );
       }
       return item;
@@ -271,7 +268,6 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       if (item.id == event.itemId) {
         return item.copyWith(
           status: UploadProcessingStatus.completed,
-          stageDescription: 'Uploaded',
           progress: 1.0,
         );
       }
@@ -312,7 +308,6 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       if (item.id == event.itemId) {
         return item.copyWith(
           status: UploadProcessingStatus.failed,
-          stageDescription: 'Upload failed',
         );
       }
       return item;
@@ -428,7 +423,6 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     _recordingTimer?.cancel();
     _amplitudeSubscription?.cancel();
     _amplitudeSubscription = null;
-    final durationFormatted = state.formattedDuration;
     emit(state.copyWith(isRecording: false));
 
     try {
@@ -444,13 +438,15 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
           fileSize = recordedFile.lengthSync();
         }
       }
+      final sizeDesc = (fileSize != null && fileSize > 0)
+          ? AppFormatters.formatBytes(fileSize)
+          : '';
 
       final stagedMemo = UploadItem(
         id: memoId,
         title: title,
         type: DocumentType.audio,
-        stageDescription:
-            isAudioValid ? 'Transcribing audio...' : durationFormatted,
+        stageDescription: sizeDesc,
         status: UploadProcessingStatus.queued,
         filePath: filePath,
         fileSize: fileSize,
@@ -486,7 +482,6 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       if (item.id == event.itemId) {
         return item.copyWith(
           isTranscribing: true,
-          stageDescription: 'Transcribing audio...',
         );
       }
       return item;
@@ -561,7 +556,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       if (item.id == event.itemId) {
         final originalSizeDesc = (item.fileSize != null && item.fileSize! > 0)
             ? AppFormatters.formatBytes(item.fileSize!)
-            : 'Audio ready';
+            : '';
         return item.copyWith(
           isTranscribing: false,
           transcriptionFilePath: event.txtFilePath,
@@ -586,7 +581,6 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       if (item.id == event.itemId) {
         return item.copyWith(
           isTranscribing: false,
-          stageDescription: 'Transcription failed',
         );
       }
       return item;
