@@ -139,6 +139,66 @@ void main() {
       verify(() => mockApiClient.saveVoiceMemo(120)).called(1);
     });
 
+    test('uploadAudioFile sends audio + transcript and maps returned UploadItem',
+        () async {
+      when(() => mockApiClient.uploadAudioDocument(
+            audioFilename: 'Memo.wav',
+            audioFilePath: '/tmp/Memo.wav',
+            transcriptionFilePath: '/tmp/Memo_transcript.txt',
+            onSendProgress: any(named: 'onSendProgress'),
+          )).thenAnswer(
+        (_) async => const DocumentUploadResponseModel(
+          documentId: 'audio_doc_1',
+          filename: 'Memo.wav',
+          contentType: 'audio/wav',
+          sizeBytes: 2048,
+          status: 'completed',
+          message: 'Audio indexed',
+          cloudinaryUrl: 'https://cdn.example.com/Memo.wav',
+          transcriptionUrl: 'https://cdn.example.com/Memo_transcript.txt',
+        ),
+      );
+
+      final item = await repository.uploadAudioFile(
+        audioFilename: 'Memo.wav',
+        audioFilePath: '/tmp/Memo.wav',
+        transcriptionFilePath: '/tmp/Memo_transcript.txt',
+        fileSize: 2048,
+      );
+
+      expect(item.id, 'audio_doc_1');
+      expect(item.type, DocumentType.audio);
+      expect(item.status, UploadProcessingStatus.completed);
+      expect(item.filePath, '/tmp/Memo.wav');
+      expect(item.transcriptionFilePath, '/tmp/Memo_transcript.txt');
+    });
+
+    test('uploadAudioFile throws when backend returns status failed', () async {
+      when(() => mockApiClient.uploadAudioDocument(
+            audioFilename: any(named: 'audioFilename'),
+            audioFilePath: any(named: 'audioFilePath'),
+            transcriptionFilePath: any(named: 'transcriptionFilePath'),
+            onSendProgress: any(named: 'onSendProgress'),
+          )).thenAnswer(
+        (_) async => const DocumentUploadResponseModel(
+          documentId: 'audio_fail_1',
+          filename: 'Broken.wav',
+          contentType: 'audio/wav',
+          status: 'failed',
+          message: 'Pinecone error',
+        ),
+      );
+
+      expect(
+        () => repository.uploadAudioFile(
+          audioFilename: 'Broken.wav',
+          audioFilePath: '/tmp/Broken.wav',
+          transcriptionFilePath: '/tmp/Broken.txt',
+        ),
+        throwsA(isA<Exception>()),
+      );
+    });
+
     test('propagates exception when API fails', () async {
       when(() => mockApiClient.getRecentUploads())
           .thenThrow(Exception('Server Error 500'));

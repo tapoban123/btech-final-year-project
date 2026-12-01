@@ -22,12 +22,16 @@ class DocumentSearchResultModel extends Equatable {
   final String filename;
   final String? cloudinaryUrl;
   final double? score;
+  final String? mimeType;
+  final String? transcriptionUrl;
 
   const DocumentSearchResultModel({
     required this.documentId,
     required this.filename,
     this.cloudinaryUrl,
     this.score,
+    this.mimeType,
+    this.transcriptionUrl,
   });
 
   factory DocumentSearchResultModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +41,8 @@ class DocumentSearchResultModel extends Equatable {
       filename: json['filename'] as String? ?? json['title'] as String? ?? '',
       cloudinaryUrl: json['cloudinary_url'] as String?,
       score: (json['score'] as num?)?.toDouble(),
+      mimeType: json['mime_type'] as String?,
+      transcriptionUrl: json['transcription_url'] as String?,
     );
   }
 
@@ -45,10 +51,19 @@ class DocumentSearchResultModel extends Equatable {
         'filename': filename,
         if (cloudinaryUrl != null) 'cloudinary_url': cloudinaryUrl,
         if (score != null) 'score': score,
+        if (mimeType != null) 'mime_type': mimeType,
+        if (transcriptionUrl != null) 'transcription_url': transcriptionUrl,
       };
 
   @override
-  List<Object?> get props => [documentId, filename, cloudinaryUrl, score];
+  List<Object?> get props => [
+        documentId,
+        filename,
+        cloudinaryUrl,
+        score,
+        mimeType,
+        transcriptionUrl,
+      ];
 }
 
 class DocumentSearchResponseModel extends Equatable {

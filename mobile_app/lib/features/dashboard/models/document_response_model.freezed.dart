@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DocumentMetadataModel {
 
-@JsonKey(name: 'document_id') String get documentId; String get id; String get filename;@JsonKey(name: 'size_bytes') int get sizeBytes; String get status;@JsonKey(name: 'created_at') String? get createdAt;@JsonKey(name: 'cloudinary_url') String? get cloudinaryUrl;@JsonKey(name: 'mime_type') String? get mimeType;
+@JsonKey(name: 'document_id') String get documentId; String get id; String get filename;@JsonKey(name: 'size_bytes') int get sizeBytes; String get status;@JsonKey(name: 'created_at') String? get createdAt;@JsonKey(name: 'cloudinary_url') String? get cloudinaryUrl;@JsonKey(name: 'mime_type') String? get mimeType;@JsonKey(name: 'transcription_url') String? get transcriptionUrl;
 /// Create a copy of DocumentMetadataModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $DocumentMetadataModelCopyWith<DocumentMetadataModel> get copyWith => _$Document
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentMetadataModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.id, id) || other.id == id)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentMetadataModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.id, id) || other.id == id)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.transcriptionUrl, transcriptionUrl) || other.transcriptionUrl == transcriptionUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,documentId,id,filename,sizeBytes,status,createdAt,cloudinaryUrl,mimeType);
+int get hashCode => Object.hash(runtimeType,documentId,id,filename,sizeBytes,status,createdAt,cloudinaryUrl,mimeType,transcriptionUrl);
 
 @override
 String toString() {
-  return 'DocumentMetadataModel(documentId: $documentId, id: $id, filename: $filename, sizeBytes: $sizeBytes, status: $status, createdAt: $createdAt, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType)';
+  return 'DocumentMetadataModel(documentId: $documentId, id: $id, filename: $filename, sizeBytes: $sizeBytes, status: $status, createdAt: $createdAt, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType, transcriptionUrl: $transcriptionUrl)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $DocumentMetadataModelCopyWith<$Res>  {
   factory $DocumentMetadataModelCopyWith(DocumentMetadataModel value, $Res Function(DocumentMetadataModel) _then) = _$DocumentMetadataModelCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'document_id') String documentId, String id, String filename,@JsonKey(name: 'size_bytes') int sizeBytes, String status,@JsonKey(name: 'created_at') String? createdAt,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType
+@JsonKey(name: 'document_id') String documentId, String id, String filename,@JsonKey(name: 'size_bytes') int sizeBytes, String status,@JsonKey(name: 'created_at') String? createdAt,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType,@JsonKey(name: 'transcription_url') String? transcriptionUrl
 });
 
 
@@ -65,7 +65,7 @@ class _$DocumentMetadataModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentMetadataModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? documentId = null,Object? id = null,Object? filename = null,Object? sizeBytes = null,Object? status = null,Object? createdAt = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? documentId = null,Object? id = null,Object? filename = null,Object? sizeBytes = null,Object? status = null,Object? createdAt = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,Object? transcriptionUrl = freezed,}) {
   return _then(_self.copyWith(
 documentId: null == documentId ? _self.documentId : documentId // ignore: cast_nullable_to_non_nullable
 as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
@@ -75,6 +75,7 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as String,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String?,cloudinaryUrl: freezed == cloudinaryUrl ? _self.cloudinaryUrl : cloudinaryUrl // ignore: cast_nullable_to_non_nullable
 as String?,mimeType: freezed == mimeType ? _self.mimeType : mimeType // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionUrl: freezed == transcriptionUrl ? _self.transcriptionUrl : transcriptionUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId,  String id,  String filename, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId,  String id,  String filename, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DocumentMetadataModel() when $default != null:
-return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.status,_that.createdAt,_that.cloudinaryUrl,_that.mimeType);case _:
+return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.status,_that.createdAt,_that.cloudinaryUrl,_that.mimeType,_that.transcriptionUrl);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId,  String id,  String filename, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'document_id')  String documentId,  String id,  String filename, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)  $default,) {final _that = this;
 switch (_that) {
 case _DocumentMetadataModel():
-return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.status,_that.createdAt,_that.cloudinaryUrl,_that.mimeType);case _:
+return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.status,_that.createdAt,_that.cloudinaryUrl,_that.mimeType,_that.transcriptionUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +202,10 @@ return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'document_id')  String documentId,  String id,  String filename, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'document_id')  String documentId,  String id,  String filename, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'mime_type')  String? mimeType, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _DocumentMetadataModel() when $default != null:
-return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.status,_that.createdAt,_that.cloudinaryUrl,_that.mimeType);case _:
+return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.status,_that.createdAt,_that.cloudinaryUrl,_that.mimeType,_that.transcriptionUrl);case _:
   return null;
 
 }
@@ -216,7 +217,7 @@ return $default(_that.documentId,_that.id,_that.filename,_that.sizeBytes,_that.s
 @JsonSerializable()
 
 class _DocumentMetadataModel extends DocumentMetadataModel {
-  const _DocumentMetadataModel({@JsonKey(name: 'document_id') this.documentId = '', this.id = '', this.filename = 'Untitled', @JsonKey(name: 'size_bytes') this.sizeBytes = 0, this.status = 'completed', @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'cloudinary_url') this.cloudinaryUrl, @JsonKey(name: 'mime_type') this.mimeType}): super._();
+  const _DocumentMetadataModel({@JsonKey(name: 'document_id') this.documentId = '', this.id = '', this.filename = 'Untitled', @JsonKey(name: 'size_bytes') this.sizeBytes = 0, this.status = 'completed', @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'cloudinary_url') this.cloudinaryUrl, @JsonKey(name: 'mime_type') this.mimeType, @JsonKey(name: 'transcription_url') this.transcriptionUrl}): super._();
   factory _DocumentMetadataModel.fromJson(Map<String, dynamic> json) => _$DocumentMetadataModelFromJson(json);
 
 @override@JsonKey(name: 'document_id') final  String documentId;
@@ -227,6 +228,7 @@ class _DocumentMetadataModel extends DocumentMetadataModel {
 @override@JsonKey(name: 'created_at') final  String? createdAt;
 @override@JsonKey(name: 'cloudinary_url') final  String? cloudinaryUrl;
 @override@JsonKey(name: 'mime_type') final  String? mimeType;
+@override@JsonKey(name: 'transcription_url') final  String? transcriptionUrl;
 
 /// Create a copy of DocumentMetadataModel
 /// with the given fields replaced by the non-null parameter values.
@@ -241,16 +243,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentMetadataModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.id, id) || other.id == id)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentMetadataModel&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.id, id) || other.id == id)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.transcriptionUrl, transcriptionUrl) || other.transcriptionUrl == transcriptionUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,documentId,id,filename,sizeBytes,status,createdAt,cloudinaryUrl,mimeType);
+int get hashCode => Object.hash(runtimeType,documentId,id,filename,sizeBytes,status,createdAt,cloudinaryUrl,mimeType,transcriptionUrl);
 
 @override
 String toString() {
-  return 'DocumentMetadataModel(documentId: $documentId, id: $id, filename: $filename, sizeBytes: $sizeBytes, status: $status, createdAt: $createdAt, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType)';
+  return 'DocumentMetadataModel(documentId: $documentId, id: $id, filename: $filename, sizeBytes: $sizeBytes, status: $status, createdAt: $createdAt, cloudinaryUrl: $cloudinaryUrl, mimeType: $mimeType, transcriptionUrl: $transcriptionUrl)';
 }
 
 
@@ -261,7 +263,7 @@ abstract mixin class _$DocumentMetadataModelCopyWith<$Res> implements $DocumentM
   factory _$DocumentMetadataModelCopyWith(_DocumentMetadataModel value, $Res Function(_DocumentMetadataModel) _then) = __$DocumentMetadataModelCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'document_id') String documentId, String id, String filename,@JsonKey(name: 'size_bytes') int sizeBytes, String status,@JsonKey(name: 'created_at') String? createdAt,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType
+@JsonKey(name: 'document_id') String documentId, String id, String filename,@JsonKey(name: 'size_bytes') int sizeBytes, String status,@JsonKey(name: 'created_at') String? createdAt,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'mime_type') String? mimeType,@JsonKey(name: 'transcription_url') String? transcriptionUrl
 });
 
 
@@ -278,7 +280,7 @@ class __$DocumentMetadataModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentMetadataModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? documentId = null,Object? id = null,Object? filename = null,Object? sizeBytes = null,Object? status = null,Object? createdAt = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? documentId = null,Object? id = null,Object? filename = null,Object? sizeBytes = null,Object? status = null,Object? createdAt = freezed,Object? cloudinaryUrl = freezed,Object? mimeType = freezed,Object? transcriptionUrl = freezed,}) {
   return _then(_DocumentMetadataModel(
 documentId: null == documentId ? _self.documentId : documentId // ignore: cast_nullable_to_non_nullable
 as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
@@ -288,6 +290,7 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as String,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String?,cloudinaryUrl: freezed == cloudinaryUrl ? _self.cloudinaryUrl : cloudinaryUrl // ignore: cast_nullable_to_non_nullable
 as String?,mimeType: freezed == mimeType ? _self.mimeType : mimeType // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionUrl: freezed == transcriptionUrl ? _self.transcriptionUrl : transcriptionUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

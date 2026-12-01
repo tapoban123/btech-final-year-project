@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../dashboard/repository/models/document_item.dart';
@@ -152,25 +153,20 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     ConfirmAndUploadAll event,
     Emitter<UploadState> emit,
   ) async {
-    // Keep audio uploads out of the upload logic per user requirement
+    if (state.recentUploads.any((item) => item.isTranscribing)) {
+      emit(state.copyWith(
+        status: UploadScreenStatus.failure,
+        errorMessage:
+            'Please wait for audio transcription to finish before uploading.',
+      ));
+      return;
+    }
+
     final itemsToUpload = state.recentUploads
-        .where((item) =>
-            item.status != UploadProcessingStatus.completed &&
-            item.type != DocumentType.audio &&
-            !(item.filePath?.toLowerCase().endsWith('.wav') ?? false) &&
-            !(item.title.toLowerCase().endsWith('.wav')))
+        .where((item) => item.status != UploadProcessingStatus.completed)
         .toList();
 
     if (itemsToUpload.isEmpty) {
-      final hasAudioOnly = state.recentUploads
-          .any((item) => item.type == DocumentType.audio);
-      if (hasAudioOnly) {
-        emit(state.copyWith(
-          status: UploadScreenStatus.failure,
-          errorMessage:
-              'Audio files are stored locally and excluded from cloud upload.',
-        ));
-      }
       return;
     }
 
@@ -195,21 +191,46 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     for (final item in itemsToUpload) {
       () async {
         try {
-          final result = await _repository.uploadFile(
-            item.title,
-            item.type,
-            filePath: item.filePath,
-            fileSize: item.fileSize,
-            onProgress: (sent, total) {
-              if (total > 0) {
-                final progress = (sent / total).clamp(0.0, 1.0);
-                add(UploadItemProgressUpdated(
-                  itemId: item.id,
-                  progress: progress,
-                ));
-              }
-            },
-          );
+          void handleProgress(int sent, int total) {
+            if (total > 0) {
+              final progress = (sent / total).clamp(0.0, 1.0);
+              add(UploadItemProgressUpdated(
+                itemId: item.id,
+                progress: progress,
+              ));
+            }
+          }
+
+          final UploadItem result;
+          if (item.type == DocumentType.audio) {
+            if (item.filePath == null ||
+                item.filePath!.isEmpty ||
+                item.transcriptionFilePath == null ||
+                item.transcriptionFilePath!.isEmpty) {
+              add(SingleItemUploadFailed(
+                itemId: item.id,
+                error:
+                    'Audio "${item.title}" requires a completed transcription before uploading.',
+              ));
+              return;
+            }
+            result = await _repository.uploadAudioFile(
+              audioFilename: item.title,
+              audioFilePath: item.filePath!,
+              transcriptionFilePath: item.transcriptionFilePath!,
+              fileSize: item.fileSize,
+              onProgress: handleProgress,
+            );
+          } else {
+            result = await _repository.uploadFile(
+              item.title,
+              item.type,
+              filePath: item.filePath,
+              fileSize: item.fileSize,
+              onProgress: handleProgress,
+            );
+          }
+
           add(SingleItemUploadCompleted(
             itemId: item.id,
             item: result,
@@ -416,6 +437,13 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
       final title =
           'Voice_Recording_${DateTime.now().millisecondsSinceEpoch}.wav';
       final isAudioValid = filePath != null && filePath.isNotEmpty;
+      int? fileSize;
+      if (isAudioValid) {
+        final recordedFile = File(filePath);
+        if (recordedFile.existsSync()) {
+          fileSize = recordedFile.lengthSync();
+        }
+      }
 
       final stagedMemo = UploadItem(
         id: memoId,
@@ -425,6 +453,7 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
             isAudioValid ? 'Transcribing audio...' : durationFormatted,
         status: UploadProcessingStatus.queued,
         filePath: filePath,
+        fileSize: fileSize,
         isTranscribing: isAudioValid,
       );
 

@@ -126,6 +126,34 @@ void main() {
       expect(results.first.cloudinaryUrl, equals('https://cloudinary.com/existing.wav'));
     });
 
+    test('maps transcriptionUrl and audio mimeType from search response', () async {
+      when(() => mockApiClient.searchDocuments(
+            any(),
+            throwOnError: any(named: 'throwOnError'),
+          )).thenAnswer(
+        (_) async => const DocumentSearchResponseModel(
+          query: 'sprint review',
+          documents: [
+            DocumentSearchResultModel(
+              documentId: 'audio_search_1',
+              filename: 'Sprint_Review.aac',
+              score: 0.91,
+              cloudinaryUrl: 'https://res.cloudinary.com/test/video/upload/Sprint.aac',
+              mimeType: 'audio/aac',
+              transcriptionUrl: 'https://res.cloudinary.com/test/raw/upload/Sprint.txt',
+            ),
+          ],
+        ),
+      );
+
+      final results = await repository.searchDocuments('sprint review');
+
+      expect(results.length, 1);
+      expect(results.first.type, DocumentType.audio);
+      expect(results.first.cloudinaryUrl, 'https://res.cloudinary.com/test/video/upload/Sprint.aac');
+      expect(results.first.transcriptionUrl, 'https://res.cloudinary.com/test/raw/upload/Sprint.txt');
+    });
+
     test('rethrows exception when apiClient fails with throwOnError', () async {
       when(() => mockApiClient.searchDocuments(
             any(),

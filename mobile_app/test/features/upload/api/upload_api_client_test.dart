@@ -150,6 +150,57 @@ void main() {
         throwsA(isA<DioException>()),
       );
     });
+
+    test(
+        'uploadAudioDocument posts audio_file and transcription_file to /documents/upload/audio',
+        () async {
+      when(() => mockDio.post(
+            ApiConstants.uploadAudioDocument,
+            data: any(named: 'data'),
+            onSendProgress: any(named: 'onSendProgress'),
+          )).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: ApiConstants.uploadAudioDocument),
+          statusCode: 201,
+          data: {
+            'id': 'audio_uuid_1',
+            'document_id': 'audio_uuid_1',
+            'filename': 'Voice_Memo.wav',
+            'content_type': 'audio/wav',
+            'size_bytes': 4096,
+            'status': 'completed',
+            'message': 'Audio document and transcription indexed successfully',
+            'cloudinary_public_id': 'audio_uuid_1_audio',
+            'cloudinary_url': 'https://res.cloudinary.com/test/video/upload/audio_uuid_1_audio.wav',
+            'transcription_public_id': 'audio_uuid_1_transcript',
+            'transcription_url': 'https://res.cloudinary.com/test/raw/upload/audio_uuid_1_transcript.txt',
+          },
+        ),
+      );
+
+      final result = await apiClient.uploadAudioDocument(
+        audioFilename: 'Voice_Memo.wav',
+        audioFilePath: 'test/core/network/dio_client_test.dart',
+        transcriptionFilePath: 'test/core/utils/app_formatters_test.dart',
+      );
+
+      expect(result.resolvedId, 'audio_uuid_1');
+      expect(result.filename, 'Voice_Memo.wav');
+      expect(result.status, 'completed');
+      expect(result.cloudinaryUrl,
+          'https://res.cloudinary.com/test/video/upload/audio_uuid_1_audio.wav');
+      expect(result.transcriptionUrl,
+          'https://res.cloudinary.com/test/raw/upload/audio_uuid_1_transcript.txt');
+
+      final captured = verify(() => mockDio.post(
+            ApiConstants.uploadAudioDocument,
+            data: captureAny(named: 'data'),
+            onSendProgress: any(named: 'onSendProgress'),
+          )).captured;
+      final formData = captured.first as FormData;
+      final fieldNames = formData.files.map((e) => e.key).toList();
+      expect(fieldNames, containsAll(['audio_file', 'transcription_file']));
+    });
   });
 
   group('UploadApiClient VoiceMemo and RecentUploads Tests', () {

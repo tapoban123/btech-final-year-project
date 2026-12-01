@@ -43,7 +43,7 @@ class SearchRepository implements ISearchRepository {
       }
 
       final statusTag = ScoreNormalizer.formatMatchTag(res.score, allScores);
-      final type = _inferType(res.filename);
+      final type = _inferType(res.filename, res.mimeType ?? '');
       final isAudio = type == DocumentType.audio;
       final duration = libDoc?.duration;
       final fileSize = libDoc?.fileSize ??
@@ -61,21 +61,28 @@ class SearchRepository implements ISearchRepository {
         duration: duration,
         isSelected: false,
         cloudinaryUrl: res.cloudinaryUrl ?? libDoc?.cloudinaryUrl,
+        transcriptionUrl: res.transcriptionUrl ?? libDoc?.transcriptionUrl,
       );
     }).toList();
   }
 
-  DocumentType _inferType(String filename) {
+  DocumentType _inferType(String filename, [String mimeType = '']) {
     final lower = filename.toLowerCase();
-    if (lower.endsWith('.png') ||
+    final lowerMime = mimeType.toLowerCase();
+    if (lowerMime.startsWith('image/') ||
+        lower.endsWith('.png') ||
         lower.endsWith('.jpg') ||
         lower.endsWith('.jpeg') ||
         lower.endsWith('.webp')) {
       return DocumentType.image;
     }
-    if (lower.endsWith('.mp3') ||
+    if (lowerMime.startsWith('audio/') ||
+        lower.endsWith('.mp3') ||
         lower.endsWith('.wav') ||
-        lower.endsWith('.m4a')) {
+        lower.endsWith('.m4a') ||
+        lower.endsWith('.aac') ||
+        lower.endsWith('.ogg') ||
+        lower.endsWith('.flac')) {
       return DocumentType.audio;
     }
     if (lower.endsWith('.docx') || lower.endsWith('.doc')) {

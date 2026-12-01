@@ -110,6 +110,58 @@ class UploadApiClient {
     );
   }
 
+  /// Uploads an audio file paired with its local `.txt` transcription to [ApiConstants.uploadAudioDocument].
+  Future<DocumentUploadResponseModel> uploadAudioDocument({
+    required String audioFilename,
+    required String audioFilePath,
+    required String transcriptionFilePath,
+    String? transcriptionFilename,
+    void Function(int sent, int total)? onSendProgress,
+  }) async {
+    if (networkDelay > Duration.zero) {
+      await Future.delayed(networkDelay);
+    }
+
+    final resolvedTxtFilename = (transcriptionFilename != null &&
+            transcriptionFilename.isNotEmpty)
+        ? transcriptionFilename
+        : '${audioFilename.replaceAll(RegExp(r'\.[^.]+$'), '')}_transcript.txt';
+
+    try {
+      final formData = FormData.fromMap({
+        'audio_file': await MultipartFile.fromFile(
+          audioFilePath,
+          filename: audioFilename,
+        ),
+        'transcription_file': await MultipartFile.fromFile(
+          transcriptionFilePath,
+          filename: resolvedTxtFilename,
+        ),
+      });
+
+      final response = await _dio.post(
+        ApiConstants.uploadAudioDocument,
+        data: formData,
+        onSendProgress: onSendProgress,
+      );
+
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.data != null) {
+        return DocumentUploadResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          error: 'Unexpected audio upload response status: ${response.statusCode}',
+        );
+      }
+    } on DioException {
+      rethrow;
+    }
+  }
+
   Future<VoiceMemoResponseModel> saveVoiceMemo(int durationSeconds) async {
     if (networkDelay > Duration.zero) {
       await Future.delayed(networkDelay);

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DocumentUploadResponseModel {
 
- String? get id;@JsonKey(name: 'document_id') String? get documentId; String get filename;@JsonKey(name: 'content_type') String get contentType;@JsonKey(name: 'size_bytes') int get sizeBytes; String get status; String get message;@JsonKey(name: 'cloudinary_public_id') String? get cloudinaryPublicId;
+ String? get id;@JsonKey(name: 'document_id') String? get documentId; String get filename;@JsonKey(name: 'content_type') String get contentType;@JsonKey(name: 'size_bytes') int get sizeBytes; String get status; String get message;@JsonKey(name: 'cloudinary_public_id') String? get cloudinaryPublicId;@JsonKey(name: 'cloudinary_url') String? get cloudinaryUrl;@JsonKey(name: 'transcription_public_id') String? get transcriptionPublicId;@JsonKey(name: 'transcription_url') String? get transcriptionUrl;
 /// Create a copy of DocumentUploadResponseModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $DocumentUploadResponseModelCopyWith<DocumentUploadResponseModel> get copyWith =
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentUploadResponseModel&&(identical(other.id, id) || other.id == id)&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.cloudinaryPublicId, cloudinaryPublicId) || other.cloudinaryPublicId == cloudinaryPublicId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentUploadResponseModel&&(identical(other.id, id) || other.id == id)&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.cloudinaryPublicId, cloudinaryPublicId) || other.cloudinaryPublicId == cloudinaryPublicId)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.transcriptionPublicId, transcriptionPublicId) || other.transcriptionPublicId == transcriptionPublicId)&&(identical(other.transcriptionUrl, transcriptionUrl) || other.transcriptionUrl == transcriptionUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,documentId,filename,contentType,sizeBytes,status,message,cloudinaryPublicId);
+int get hashCode => Object.hash(runtimeType,id,documentId,filename,contentType,sizeBytes,status,message,cloudinaryPublicId,cloudinaryUrl,transcriptionPublicId,transcriptionUrl);
 
 @override
 String toString() {
-  return 'DocumentUploadResponseModel(id: $id, documentId: $documentId, filename: $filename, contentType: $contentType, sizeBytes: $sizeBytes, status: $status, message: $message, cloudinaryPublicId: $cloudinaryPublicId)';
+  return 'DocumentUploadResponseModel(id: $id, documentId: $documentId, filename: $filename, contentType: $contentType, sizeBytes: $sizeBytes, status: $status, message: $message, cloudinaryPublicId: $cloudinaryPublicId, cloudinaryUrl: $cloudinaryUrl, transcriptionPublicId: $transcriptionPublicId, transcriptionUrl: $transcriptionUrl)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $DocumentUploadResponseModelCopyWith<$Res>  {
   factory $DocumentUploadResponseModelCopyWith(DocumentUploadResponseModel value, $Res Function(DocumentUploadResponseModel) _then) = _$DocumentUploadResponseModelCopyWithImpl;
 @useResult
 $Res call({
- String? id,@JsonKey(name: 'document_id') String? documentId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String status, String message,@JsonKey(name: 'cloudinary_public_id') String? cloudinaryPublicId
+ String? id,@JsonKey(name: 'document_id') String? documentId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String status, String message,@JsonKey(name: 'cloudinary_public_id') String? cloudinaryPublicId,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'transcription_public_id') String? transcriptionPublicId,@JsonKey(name: 'transcription_url') String? transcriptionUrl
 });
 
 
@@ -65,7 +65,7 @@ class _$DocumentUploadResponseModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentUploadResponseModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? documentId = freezed,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? status = null,Object? message = null,Object? cloudinaryPublicId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? documentId = freezed,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? status = null,Object? message = null,Object? cloudinaryPublicId = freezed,Object? cloudinaryUrl = freezed,Object? transcriptionPublicId = freezed,Object? transcriptionUrl = freezed,}) {
   return _then(_self.copyWith(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,documentId: freezed == documentId ? _self.documentId : documentId // ignore: cast_nullable_to_non_nullable
@@ -75,6 +75,9 @@ as String,sizeBytes: null == sizeBytes ? _self.sizeBytes : sizeBytes // ignore: 
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,cloudinaryPublicId: freezed == cloudinaryPublicId ? _self.cloudinaryPublicId : cloudinaryPublicId // ignore: cast_nullable_to_non_nullable
+as String?,cloudinaryUrl: freezed == cloudinaryUrl ? _self.cloudinaryUrl : cloudinaryUrl // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionPublicId: freezed == transcriptionPublicId ? _self.transcriptionPublicId : transcriptionPublicId // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionUrl: freezed == transcriptionUrl ? _self.transcriptionUrl : transcriptionUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -160,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id, @JsonKey(name: 'document_id')  String? documentId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status,  String message, @JsonKey(name: 'cloudinary_public_id')  String? cloudinaryPublicId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id, @JsonKey(name: 'document_id')  String? documentId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status,  String message, @JsonKey(name: 'cloudinary_public_id')  String? cloudinaryPublicId, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'transcription_public_id')  String? transcriptionPublicId, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DocumentUploadResponseModel() when $default != null:
-return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that.sizeBytes,_that.status,_that.message,_that.cloudinaryPublicId);case _:
+return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that.sizeBytes,_that.status,_that.message,_that.cloudinaryPublicId,_that.cloudinaryUrl,_that.transcriptionPublicId,_that.transcriptionUrl);case _:
   return orElse();
 
 }
@@ -181,10 +184,10 @@ return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id, @JsonKey(name: 'document_id')  String? documentId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status,  String message, @JsonKey(name: 'cloudinary_public_id')  String? cloudinaryPublicId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id, @JsonKey(name: 'document_id')  String? documentId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status,  String message, @JsonKey(name: 'cloudinary_public_id')  String? cloudinaryPublicId, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'transcription_public_id')  String? transcriptionPublicId, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)  $default,) {final _that = this;
 switch (_that) {
 case _DocumentUploadResponseModel():
-return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that.sizeBytes,_that.status,_that.message,_that.cloudinaryPublicId);case _:
+return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that.sizeBytes,_that.status,_that.message,_that.cloudinaryPublicId,_that.cloudinaryUrl,_that.transcriptionPublicId,_that.transcriptionUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +204,10 @@ return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id, @JsonKey(name: 'document_id')  String? documentId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status,  String message, @JsonKey(name: 'cloudinary_public_id')  String? cloudinaryPublicId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id, @JsonKey(name: 'document_id')  String? documentId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String status,  String message, @JsonKey(name: 'cloudinary_public_id')  String? cloudinaryPublicId, @JsonKey(name: 'cloudinary_url')  String? cloudinaryUrl, @JsonKey(name: 'transcription_public_id')  String? transcriptionPublicId, @JsonKey(name: 'transcription_url')  String? transcriptionUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _DocumentUploadResponseModel() when $default != null:
-return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that.sizeBytes,_that.status,_that.message,_that.cloudinaryPublicId);case _:
+return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that.sizeBytes,_that.status,_that.message,_that.cloudinaryPublicId,_that.cloudinaryUrl,_that.transcriptionPublicId,_that.transcriptionUrl);case _:
   return null;
 
 }
@@ -216,7 +219,7 @@ return $default(_that.id,_that.documentId,_that.filename,_that.contentType,_that
 @JsonSerializable()
 
 class _DocumentUploadResponseModel extends DocumentUploadResponseModel {
-  const _DocumentUploadResponseModel({this.id, @JsonKey(name: 'document_id') this.documentId, this.filename = '', @JsonKey(name: 'content_type') this.contentType = '', @JsonKey(name: 'size_bytes') this.sizeBytes = 0, this.status = 'completed', this.message = '', @JsonKey(name: 'cloudinary_public_id') this.cloudinaryPublicId}): super._();
+  const _DocumentUploadResponseModel({this.id, @JsonKey(name: 'document_id') this.documentId, this.filename = '', @JsonKey(name: 'content_type') this.contentType = '', @JsonKey(name: 'size_bytes') this.sizeBytes = 0, this.status = 'completed', this.message = '', @JsonKey(name: 'cloudinary_public_id') this.cloudinaryPublicId, @JsonKey(name: 'cloudinary_url') this.cloudinaryUrl, @JsonKey(name: 'transcription_public_id') this.transcriptionPublicId, @JsonKey(name: 'transcription_url') this.transcriptionUrl}): super._();
   factory _DocumentUploadResponseModel.fromJson(Map<String, dynamic> json) => _$DocumentUploadResponseModelFromJson(json);
 
 @override final  String? id;
@@ -227,6 +230,9 @@ class _DocumentUploadResponseModel extends DocumentUploadResponseModel {
 @override@JsonKey() final  String status;
 @override@JsonKey() final  String message;
 @override@JsonKey(name: 'cloudinary_public_id') final  String? cloudinaryPublicId;
+@override@JsonKey(name: 'cloudinary_url') final  String? cloudinaryUrl;
+@override@JsonKey(name: 'transcription_public_id') final  String? transcriptionPublicId;
+@override@JsonKey(name: 'transcription_url') final  String? transcriptionUrl;
 
 /// Create a copy of DocumentUploadResponseModel
 /// with the given fields replaced by the non-null parameter values.
@@ -241,16 +247,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentUploadResponseModel&&(identical(other.id, id) || other.id == id)&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.cloudinaryPublicId, cloudinaryPublicId) || other.cloudinaryPublicId == cloudinaryPublicId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentUploadResponseModel&&(identical(other.id, id) || other.id == id)&&(identical(other.documentId, documentId) || other.documentId == documentId)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.cloudinaryPublicId, cloudinaryPublicId) || other.cloudinaryPublicId == cloudinaryPublicId)&&(identical(other.cloudinaryUrl, cloudinaryUrl) || other.cloudinaryUrl == cloudinaryUrl)&&(identical(other.transcriptionPublicId, transcriptionPublicId) || other.transcriptionPublicId == transcriptionPublicId)&&(identical(other.transcriptionUrl, transcriptionUrl) || other.transcriptionUrl == transcriptionUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,documentId,filename,contentType,sizeBytes,status,message,cloudinaryPublicId);
+int get hashCode => Object.hash(runtimeType,id,documentId,filename,contentType,sizeBytes,status,message,cloudinaryPublicId,cloudinaryUrl,transcriptionPublicId,transcriptionUrl);
 
 @override
 String toString() {
-  return 'DocumentUploadResponseModel(id: $id, documentId: $documentId, filename: $filename, contentType: $contentType, sizeBytes: $sizeBytes, status: $status, message: $message, cloudinaryPublicId: $cloudinaryPublicId)';
+  return 'DocumentUploadResponseModel(id: $id, documentId: $documentId, filename: $filename, contentType: $contentType, sizeBytes: $sizeBytes, status: $status, message: $message, cloudinaryPublicId: $cloudinaryPublicId, cloudinaryUrl: $cloudinaryUrl, transcriptionPublicId: $transcriptionPublicId, transcriptionUrl: $transcriptionUrl)';
 }
 
 
@@ -261,7 +267,7 @@ abstract mixin class _$DocumentUploadResponseModelCopyWith<$Res> implements $Doc
   factory _$DocumentUploadResponseModelCopyWith(_DocumentUploadResponseModel value, $Res Function(_DocumentUploadResponseModel) _then) = __$DocumentUploadResponseModelCopyWithImpl;
 @override @useResult
 $Res call({
- String? id,@JsonKey(name: 'document_id') String? documentId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String status, String message,@JsonKey(name: 'cloudinary_public_id') String? cloudinaryPublicId
+ String? id,@JsonKey(name: 'document_id') String? documentId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String status, String message,@JsonKey(name: 'cloudinary_public_id') String? cloudinaryPublicId,@JsonKey(name: 'cloudinary_url') String? cloudinaryUrl,@JsonKey(name: 'transcription_public_id') String? transcriptionPublicId,@JsonKey(name: 'transcription_url') String? transcriptionUrl
 });
 
 
@@ -278,7 +284,7 @@ class __$DocumentUploadResponseModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentUploadResponseModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? documentId = freezed,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? status = null,Object? message = null,Object? cloudinaryPublicId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? documentId = freezed,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? status = null,Object? message = null,Object? cloudinaryPublicId = freezed,Object? cloudinaryUrl = freezed,Object? transcriptionPublicId = freezed,Object? transcriptionUrl = freezed,}) {
   return _then(_DocumentUploadResponseModel(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,documentId: freezed == documentId ? _self.documentId : documentId // ignore: cast_nullable_to_non_nullable
@@ -288,6 +294,9 @@ as String,sizeBytes: null == sizeBytes ? _self.sizeBytes : sizeBytes // ignore: 
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,cloudinaryPublicId: freezed == cloudinaryPublicId ? _self.cloudinaryPublicId : cloudinaryPublicId // ignore: cast_nullable_to_non_nullable
+as String?,cloudinaryUrl: freezed == cloudinaryUrl ? _self.cloudinaryUrl : cloudinaryUrl // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionPublicId: freezed == transcriptionPublicId ? _self.transcriptionPublicId : transcriptionPublicId // ignore: cast_nullable_to_non_nullable
+as String?,transcriptionUrl: freezed == transcriptionUrl ? _self.transcriptionUrl : transcriptionUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

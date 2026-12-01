@@ -319,6 +319,15 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
           onMoreTap: () {
             _showItemOptionsModal(context, item);
           },
+          onViewTranscriptionTap: () {
+            FilePreviewScreen.push(
+              context,
+              title: '${item.title} (Transcript)',
+              type: DocumentType.docx,
+              url: item.transcriptionUrl,
+              filePath: item.transcriptionFilePath,
+            );
+          },
         );
       },
     );
@@ -432,9 +441,28 @@ class _DashboardLibraryViewState extends State<DashboardLibraryView> {
                     context,
                     title: item.title,
                     type: item.type,
+                    url: item.cloudinaryUrl,
+                    filePath: item.filePath,
                   );
                 },
               ),
+              if (item.type == DocumentType.audio &&
+                  ((item.transcriptionUrl?.isNotEmpty ?? false) ||
+                      (item.transcriptionFilePath?.isNotEmpty ?? false)))
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('View Transcription'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    FilePreviewScreen.push(
+                      context,
+                      title: '${item.title} (Transcript)',
+                      type: DocumentType.docx,
+                      url: item.transcriptionUrl,
+                      filePath: item.transcriptionFilePath,
+                    );
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.chat_outlined),
                 title: const Text('Chat with this Document'),

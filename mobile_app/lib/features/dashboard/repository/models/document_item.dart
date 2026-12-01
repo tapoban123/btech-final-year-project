@@ -26,6 +26,8 @@ class DocumentItem extends Equatable {
   final bool isSelected;
   final String? cloudinaryUrl;
   final String? filePath;
+  final String? transcriptionUrl;
+  final String? transcriptionFilePath;
 
   const DocumentItem({
     required this.id,
@@ -39,6 +41,8 @@ class DocumentItem extends Equatable {
     this.isSelected = false,
     this.cloudinaryUrl,
     this.filePath,
+    this.transcriptionUrl,
+    this.transcriptionFilePath,
   });
 
   DocumentItem copyWith({
@@ -53,6 +57,8 @@ class DocumentItem extends Equatable {
     bool? isSelected,
     String? cloudinaryUrl,
     String? filePath,
+    String? transcriptionUrl,
+    String? transcriptionFilePath,
   }) {
     return DocumentItem(
       id: id ?? this.id,
@@ -66,6 +72,9 @@ class DocumentItem extends Equatable {
       isSelected: isSelected ?? this.isSelected,
       cloudinaryUrl: cloudinaryUrl ?? this.cloudinaryUrl,
       filePath: filePath ?? this.filePath,
+      transcriptionUrl: transcriptionUrl ?? this.transcriptionUrl,
+      transcriptionFilePath:
+          transcriptionFilePath ?? this.transcriptionFilePath,
     );
   }
 
@@ -82,6 +91,8 @@ class DocumentItem extends Equatable {
         isSelected,
         cloudinaryUrl,
         filePath,
+        transcriptionUrl,
+        transcriptionFilePath,
       ];
 }
 

@@ -13,6 +13,13 @@ abstract class IUploadRepository {
     int? fileSize,
     void Function(int sent, int total)? onProgress,
   });
+  Future<UploadItem> uploadAudioFile({
+    required String audioFilename,
+    required String audioFilePath,
+    required String transcriptionFilePath,
+    int? fileSize,
+    void Function(int sent, int total)? onProgress,
+  });
   Future<List<UploadItem>> uploadBatch(
     List<UploadItem> items, {
     void Function(int sent, int total)? onProgress,
@@ -46,8 +53,42 @@ class UploadRepository implements IUploadRepository {
       filePath: filePath,
       onSendProgress: onProgress,
     );
+    if (model.status.toLowerCase() == 'failed') {
+      throw Exception(
+        model.message.isNotEmpty ? model.message : 'Upload failed for $filename',
+      );
+    }
     final item = _mapUploadResponseToUploadItem(model);
     return item.copyWith(filePath: filePath, fileSize: fileSize);
+  }
+
+  @override
+  Future<UploadItem> uploadAudioFile({
+    required String audioFilename,
+    required String audioFilePath,
+    required String transcriptionFilePath,
+    int? fileSize,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    final model = await _apiClient.uploadAudioDocument(
+      audioFilename: audioFilename,
+      audioFilePath: audioFilePath,
+      transcriptionFilePath: transcriptionFilePath,
+      onSendProgress: onProgress,
+    );
+    if (model.status.toLowerCase() == 'failed') {
+      throw Exception(
+        model.message.isNotEmpty
+            ? model.message
+            : 'Audio upload failed for $audioFilename',
+      );
+    }
+    final item = _mapUploadResponseToUploadItem(model);
+    return item.copyWith(
+      filePath: audioFilePath,
+      transcriptionFilePath: transcriptionFilePath,
+      fileSize: fileSize,
+    );
   }
 
   @override
@@ -117,7 +158,10 @@ class UploadRepository implements IUploadRepository {
     if (contentType.startsWith('audio/') ||
         lower.endsWith('.mp3') ||
         lower.endsWith('.wav') ||
-        lower.endsWith('.m4a')) {
+        lower.endsWith('.m4a') ||
+        lower.endsWith('.aac') ||
+        lower.endsWith('.ogg') ||
+        lower.endsWith('.flac')) {
       return DocumentType.audio;
     }
     if (lower.endsWith('.docx') || lower.endsWith('.doc')) {
