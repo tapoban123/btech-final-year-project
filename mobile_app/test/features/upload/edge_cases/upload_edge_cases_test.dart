@@ -144,9 +144,9 @@ void main() {
       await tester.tap(find.text('Upload Files'));
       await tester.pumpAndSettle();
 
-      // Verify only 3 buttons are rendered (no fourth button)
+      // Verify Documents & Audio picker options (Images button commented out)
       expect(find.text('Documents'), findsOneWidget);
-      expect(find.text('Images'), findsOneWidget);
+      expect(find.text('Images'), findsNothing);
       expect(find.text('Audio'), findsOneWidget);
       expect(find.text('Browse All Supported Files'), findsNothing);
 
@@ -180,25 +180,25 @@ void main() {
     });
 
     testWidgets(
-        'multi-select of images stages files and uploads them in parallel when confirm upload is tapped',
+        'multi-select of documents stages files and uploads them in parallel when confirm upload is tapped',
         (tester) async {
       when(() => mockRepository.getRecentUploads()).thenAnswer((_) async => []);
 
-      final imageFile1 = FakePlatformFile(
-        name: 'architecture_diagram.png',
-        path: '/photos/architecture_diagram.png',
+      final docFile1 = FakePlatformFile(
+        name: 'architecture_spec.pdf',
+        path: '/docs/architecture_spec.pdf',
         fileSize: 2048576,
       );
-      final imageFile2 = FakePlatformFile(
-        name: 'database_schema.jpg',
-        path: '/photos/database_schema.jpg',
+      final docFile2 = FakePlatformFile(
+        name: 'database_schema.pdf',
+        path: '/docs/database_schema.pdf',
         fileSize: 1548576,
       );
 
       when(() => mockFilePicker.pickFiles(
             type: any(named: 'type'),
             allowedExtensions: any(named: 'allowedExtensions'),
-          )).thenAnswer((_) async => [imageFile1, imageFile2]);
+          )).thenAnswer((_) async => [docFile1, docFile2]);
 
       when(() => mockRepository.uploadFile(
             any(),
@@ -211,7 +211,7 @@ void main() {
           id: 'up_${inv.positionalArguments[0]}',
           title: inv.positionalArguments[0] as String,
           type: inv.positionalArguments[1] as DocumentType,
-          stageDescription: 'Indexed & ready',
+          stageDescription: '',
           status: UploadProcessingStatus.completed,
         ),
       );
@@ -222,11 +222,11 @@ void main() {
       await tester.tap(find.text('Upload Files'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Images'));
+      await tester.tap(find.text('Documents'));
       await tester.pumpAndSettle();
 
-      expect(find.text('architecture_diagram.png'), findsOneWidget);
-      expect(find.text('database_schema.jpg'), findsOneWidget);
+      expect(find.text('architecture_spec.pdf'), findsOneWidget);
+      expect(find.text('database_schema.pdf'), findsOneWidget);
       expect(find.text('Confirm Upload (2)'), findsOneWidget);
 
       // Verify not yet uploaded
@@ -243,15 +243,15 @@ void main() {
 
       // Verify both files uploaded in parallel
       verify(() => mockRepository.uploadFile(
-            'architecture_diagram.png',
-            DocumentType.image,
+            'architecture_spec.pdf',
+            DocumentType.pdf,
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
             onProgress: any(named: 'onProgress'),
           )).called(1);
       verify(() => mockRepository.uploadFile(
-            'database_schema.jpg',
-            DocumentType.image,
+            'database_schema.pdf',
+            DocumentType.pdf,
             filePath: any(named: 'filePath'),
             fileSize: any(named: 'fileSize'),
             onProgress: any(named: 'onProgress'),
@@ -263,21 +263,21 @@ void main() {
         (tester) async {
       when(() => mockRepository.getRecentUploads()).thenAnswer((_) async => []);
 
-      final imageFile1 = FakePlatformFile(
-        name: 'architecture_diagram.png',
-        path: '/photos/architecture_diagram.png',
+      final docFile1 = FakePlatformFile(
+        name: 'architecture_spec.pdf',
+        path: '/docs/architecture_spec.pdf',
         fileSize: 2048576,
       );
-      final imageFile2 = FakePlatformFile(
-        name: 'database_schema.jpg',
-        path: '/photos/database_schema.jpg',
+      final docFile2 = FakePlatformFile(
+        name: 'database_schema.pdf',
+        path: '/docs/database_schema.pdf',
         fileSize: 1548576,
       );
 
       when(() => mockFilePicker.pickFiles(
             type: any(named: 'type'),
             allowedExtensions: any(named: 'allowedExtensions'),
-          )).thenAnswer((_) async => [imageFile1, imageFile2]);
+          )).thenAnswer((_) async => [docFile1, docFile2]);
 
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
@@ -285,11 +285,11 @@ void main() {
       await tester.tap(find.text('Upload Files'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Images'));
+      await tester.tap(find.text('Documents'));
       await tester.pumpAndSettle();
 
-      expect(find.text('architecture_diagram.png'), findsOneWidget);
-      expect(find.text('database_schema.jpg'), findsOneWidget);
+      expect(find.text('architecture_spec.pdf'), findsOneWidget);
+      expect(find.text('database_schema.pdf'), findsOneWidget);
       expect(find.text('Confirm Upload (2)'), findsOneWidget);
 
       // Tap delete on first item
@@ -301,8 +301,8 @@ void main() {
 
       // Now only 1 item left
       expect(find.text('Confirm Upload (1)'), findsOneWidget);
-      expect(find.text('architecture_diagram.png'), findsNothing);
-      expect(find.text('database_schema.jpg'), findsOneWidget);
+      expect(find.text('architecture_spec.pdf'), findsNothing);
+      expect(find.text('database_schema.pdf'), findsOneWidget);
 
       // Tap delete on remaining item
       await tester.tap(find.byIcon(Icons.close));
@@ -327,7 +327,7 @@ void main() {
       await tester.tap(find.text('Upload Files'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Images'));
+      await tester.tap(find.text('Documents'));
       await tester.pumpAndSettle();
 
       verifyNever(() => mockRepository.uploadFile(

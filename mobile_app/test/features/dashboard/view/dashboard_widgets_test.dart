@@ -85,8 +85,8 @@ void main() {
 
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Documents'), findsOneWidget);
-      expect(find.text('Recordings'), findsOneWidget);
-      expect(find.text('Images'), findsOneWidget);
+      expect(find.text('Audio'), findsOneWidget);
+      expect(find.text('Images'), findsNothing);
 
       await tester.tap(find.text('Documents'));
       expect(selected, DocumentFilterCategory.reports);

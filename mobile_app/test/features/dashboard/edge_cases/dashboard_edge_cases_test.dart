@@ -137,7 +137,7 @@ void main() {
     });
 
     testWidgets(
-        'filtering by category chips (All, Documents, Recordings, Images) filters document list',
+        'filtering by category chips (All, Documents, Audio) filters document list',
         (tester) async {
       when(() => mockRepository.getDocuments())
           .thenAnswer((_) async => sampleDocs);
@@ -156,7 +156,7 @@ void main() {
       expect(find.text('alpha_contract.pdf'), findsOneWidget);
       expect(find.text('beta_voice.wav'), findsNothing);
 
-      await tester.tap(find.text('Recordings'));
+      await tester.tap(find.text('Audio'));
       await tester.pumpAndSettle();
 
       expect(find.text('alpha_contract.pdf'), findsNothing);

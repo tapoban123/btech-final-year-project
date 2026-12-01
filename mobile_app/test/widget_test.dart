@@ -71,11 +71,11 @@ void main() {
     expect(find.text('OmniDoc AI'), findsOneWidget);
     expect(find.text('HUB'), findsNothing);
 
-    // Verify All Entities section categories updated to All, Documents, Recordings, Images
+    // Verify category filter chips: All, Documents, Audio (Images chip commented out)
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Documents'), findsOneWidget);
-    expect(find.text('Recordings'), findsOneWidget);
-    expect(find.text('Images'), findsOneWidget);
+    expect(find.text('Audio'), findsOneWidget);
+    expect(find.text('Images'), findsNothing);
     expect(find.text('All Entities'), findsNothing);
 
     // Verify metrics section (number docs and recordings hours) removed

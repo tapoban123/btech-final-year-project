@@ -301,13 +301,13 @@ class _UploadScreenState extends State<UploadScreen> {
                 title: 'Documents',
                 onTap: () => Navigator.of(ctx).pop(_PickerOption.documents),
               ),
-              const SizedBox(height: 12),
-              _buildPickerOption(
-                icon: Icons.image_outlined,
-                iconColor: AppColors.secondary,
-                title: 'Images',
-                onTap: () => Navigator.of(ctx).pop(_PickerOption.images),
-              ),
+              // const SizedBox(height: 12),
+              // _buildPickerOption(
+              //   icon: Icons.image_outlined,
+              //   iconColor: AppColors.secondary,
+              //   title: 'Images',
+              //   onTap: () => Navigator.of(ctx).pop(_PickerOption.images),
+              // ),
               const SizedBox(height: 12),
               _buildPickerOption(
                 icon: Icons.audio_file_outlined,

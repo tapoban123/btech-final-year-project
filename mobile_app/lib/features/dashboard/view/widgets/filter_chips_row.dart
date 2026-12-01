@@ -28,14 +28,14 @@ class FilterChipsRow extends StatelessWidget {
       ),
       _FilterOption(
         category: DocumentFilterCategory.recordings,
-        label: 'Recordings',
+        label: 'Audio',
         icon: Icons.graphic_eq,
       ),
-      _FilterOption(
-        category: DocumentFilterCategory.diagrams,
-        label: 'Images',
-        icon: Icons.image_outlined,
-      ),
+      // _FilterOption(
+      //   category: DocumentFilterCategory.diagrams,
+      //   label: 'Images',
+      //   icon: Icons.image_outlined,
+      // ),
     ];
 
     return SingleChildScrollView(
