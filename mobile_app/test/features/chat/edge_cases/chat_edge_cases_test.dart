@@ -8,11 +8,18 @@ import 'package:mobile_app/features/chat/blocs/chat_bloc.dart';
 import 'package:mobile_app/features/chat/repository/chat_repository.dart';
 import 'package:mobile_app/features/chat/repository/models/chat_message.dart';
 import 'package:mobile_app/features/chat/view/screens/chat_screen.dart';
+import 'package:mobile_app/features/chat/view/widgets/chat_input_bar.dart';
 import 'package:mobile_app/features/chat/view/widgets/prompt_chips_row.dart';
 import 'package:mobile_app/features/chat/view/widgets/rag_context_strip.dart';
+import 'package:mobile_app/features/dashboard/blocs/dashboard_bloc.dart';
+import 'package:mobile_app/features/dashboard/blocs/dashboard_event.dart';
+import 'package:mobile_app/features/dashboard/repository/document_repository.dart';
 import 'package:mobile_app/features/dashboard/repository/models/document_item.dart';
+import 'package:mobile_app/features/dashboard/view/screens/dashboard_screen.dart';
 
 class MockChatRepository extends Mock implements IChatRepository {}
+
+class MockDocumentRepository extends Mock implements IDocumentRepository {}
 
 void main() {
   late MockChatRepository mockRepository;
@@ -115,6 +122,88 @@ void main() {
       await tester.pumpAndSettle();
 
       verifyNever(() => mockRepository.sendQuery(any(), any()));
+    });
+
+    testWidgets(
+        'ChatInputBar aligns flush above bottom nav when closed and flush above keyboard when open inside DashboardScreen',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 800);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetViewPadding();
+        tester.view.resetPadding();
+        tester.view.resetViewInsets();
+      });
+
+      final mockDocRepo = MockDocumentRepository();
+      when(() => mockDocRepo.getDocuments()).thenAnswer((_) async => []);
+      when(() => mockDocRepo.getMetrics()).thenAnswer(
+        (_) async => const DashboardMetrics(
+          synthesizedDocsCount: 0,
+          audioNotesHours: 0,
+          confidencePercentage: 0,
+        ),
+      );
+      when(() => mockRepository.getChatHistory()).thenAnswer((_) async => []);
+      when(() => mockRepository.getActiveContexts()).thenAnswer((_) async => []);
+
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<DashboardBloc>(
+              create: (_) => DashboardBloc(repository: mockDocRepo)
+                ..add(const ChangeNavigationTab(2)),
+            ),
+            BlocProvider<ChatBloc>(
+              create: (_) => ChatBloc(repository: mockRepository),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Closed keyboard: sits cleanly above 95px DashboardBottomNav (61 + 34) with 10px container padding.
+      final closedInputBottom =
+          tester.getBottomRight(find.byType(ChatInputBar)).dy;
+      expect(closedInputBottom, closeTo(695.0, 1.0));
+
+      // Open keyboard (300px): padding.bottom collapses to 0 while viewPadding.bottom remains 34.
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 0);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+
+      final openInputBottom =
+          tester.getBottomRight(find.byType(ChatInputBar)).dy;
+      // Screen height (800) - keyboard (300) - input container bottom padding (10) = 490.
+      expect(openInputBottom, closeTo(490.0, 1.0));
+    });
+
+    testWidgets('tapping outside chat input unfocuses the text field',
+        (tester) async {
+      when(() => mockRepository.getChatHistory()).thenAnswer((_) async => []);
+      when(() => mockRepository.getActiveContexts()).thenAnswer((_) async => []);
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final editableText =
+          tester.widget<EditableText>(find.byType(EditableText));
+      expect(editableText.focusNode.hasFocus, isTrue);
+
+      await tester.tap(find.text('Start a conversation'));
+      await tester.pump();
+      expect(editableText.focusNode.hasFocus, isFalse);
     });
   });
 }

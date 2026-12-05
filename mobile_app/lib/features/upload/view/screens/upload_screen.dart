@@ -107,11 +107,12 @@ class _UploadScreenState extends State<UploadScreen> {
               },
             ),
           body: SafeArea(
+            top: false,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
+                  padding: const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 4.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

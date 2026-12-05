@@ -3,6 +3,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
 class DashboardBottomNav extends StatelessWidget {
+  /// Height of the bottom bar content (60px) plus its 1px top border,
+  /// excluding bottom system SafeArea padding.
+  static const double barContentHeight = 61.0;
+
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
 
@@ -26,6 +30,7 @@ class DashboardBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        maintainBottomViewPadding: true,
         child: SizedBox(
           height: 60,
           child: Row(

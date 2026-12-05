@@ -37,6 +37,7 @@ class ChatInputBar extends StatelessWidget {
             child: TextField(
               controller: controller,
               textInputAction: TextInputAction.send,
+              onTapOutside: (_) => FocusScope.of(context).unfocus(),
               onSubmitted: (val) {
                 if (val.trim().isNotEmpty) {
                   onSend(val);

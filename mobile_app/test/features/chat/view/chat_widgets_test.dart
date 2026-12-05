@@ -313,5 +313,36 @@ void main() {
       expect(sentMessage, 'Give a breakdown of the budget');
       expect(controller.text, isEmpty);
     });
+
+    testWidgets('ChatInputBar unfocuses TextField when tapped outside',
+        (tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const SizedBox(height: 100, child: Text('Outside area')),
+                ChatInputBar(
+                  controller: controller,
+                  onSend: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final editableText =
+          tester.widget<EditableText>(find.byType(EditableText));
+      expect(editableText.focusNode.hasFocus, isTrue);
+
+      await tester.tap(find.text('Outside area'));
+      await tester.pump();
+      expect(editableText.focusNode.hasFocus, isFalse);
+    });
   });
 }

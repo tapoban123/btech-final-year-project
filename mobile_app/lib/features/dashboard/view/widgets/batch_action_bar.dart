@@ -42,6 +42,7 @@ class BatchActionBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        maintainBottomViewPadding: true,
         child: Container(
           height: 60,
           padding: const EdgeInsets.symmetric(horizontal: 16.0),

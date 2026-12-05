@@ -389,5 +389,21 @@ void main() {
 
       expect(find.text('No search query entered'), findsOneWidget);
     });
+
+    testWidgets('tapping outside search text field unfocuses it',
+        (tester) async {
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final editableText =
+          tester.widget<EditableText>(find.byType(EditableText));
+      expect(editableText.focusNode.hasFocus, isTrue);
+
+      await tester.tap(find.text('Semantic Search'));
+      await tester.pump();
+      expect(editableText.focusNode.hasFocus, isFalse);
+    });
   });
 }

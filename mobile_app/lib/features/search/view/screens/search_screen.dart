@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/app_snackbar.dart';
+import '../../../../core/widgets/omni_doc_app_bar.dart';
 import '../../../../core/widgets/preview/file_preview_screen.dart';
 import '../../../dashboard/blocs/dashboard_bloc.dart';
 import '../../../dashboard/repository/models/document_item.dart';
@@ -324,6 +325,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
           return Scaffold(
             backgroundColor: AppColors.surfaceContainerLowest,
+            appBar: const OmniDocAppBar(
+              titleText: 'Semantic Search',
+              leadingBadgeIcon: Icons.saved_search,
+            ),
             bottomNavigationBar:
                 state.isSelectionMode && widget.onSelectionModeChanged == null
                     ? BatchActionBar(
@@ -338,44 +343,16 @@ class _SearchScreenState extends State<SearchScreen> {
                       )
                     : null,
             body: SafeArea(
+              top: false,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0),
+                    padding: const EdgeInsets.fromLTRB(16.0, 14.0, 16.0, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // 1. In-page Header: Semantic Search title (never scrolls)
-                        Row(
-                          children: [
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.saved_search,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Semantic Search',
-                              style: AppTypography.titleMd.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // 2. Search Query Input Field (never scrolls)
+                        // 1. Search Query Input Field (never scrolls)
                         _buildSearchInputField(),
                         const SizedBox(height: 12),
 
@@ -439,6 +416,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: TextField(
         controller: _queryController,
         onChanged: _onQueryChanged,
+        onTapOutside: (_) => FocusScope.of(context).unfocus(),
         onSubmitted: (val) {
           _debounceTimer?.cancel();
           _searchBloc.add(

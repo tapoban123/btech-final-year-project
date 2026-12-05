@@ -55,18 +55,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     })();
 
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     final scaffold = BlocBuilder<DashboardBloc, DashboardState>(
       builder: (context, state) {
         return Scaffold(
           backgroundColor: AppColors.surfaceContainerLowest,
-          resizeToAvoidBottomInset: false,
+          resizeToAvoidBottomInset: true,
           body: IndexedStack(
             index: state.currentNavIndex,
             children: [
-              // Tab 0: Document Library / Dashboard screen (with its own Scaffold, TopBar, and FAB)
+              // Tab 0: Document Library / Dashboard screen
               const DashboardLibraryView(),
 
-              // Tab 1: Semantic Search & Similarity View (with its own Scaffold)
+              // Tab 1: Semantic Search & Similarity View
               SearchScreen(
                 searchBloc: searchBloc,
                 onNavigateToTab: (idx) {
@@ -85,7 +87,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
 
-              // Tab 2: AI Assistant (with its own Scaffold & minimalist AppBar)
+              // Tab 2: AI Chat
               Builder(
                 builder: (ctx) {
                   try {
@@ -106,7 +108,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          bottomNavigationBar: _buildBottomBar(context, state),
+          bottomNavigationBar:
+              isKeyboardOpen ? null : _buildBottomBar(context, state),
         );
       },
     );
@@ -203,6 +206,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return DashboardBottomNav(
       currentIndex: state.currentNavIndex,
       onTabSelected: (index) {
+        FocusScope.of(context).unfocus();
         context.read<DashboardBloc>().add(ChangeNavigationTab(index));
       },
     );

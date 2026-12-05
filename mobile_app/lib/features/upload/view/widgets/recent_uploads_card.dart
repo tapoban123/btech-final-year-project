@@ -34,7 +34,7 @@ class RecentUploadsCard extends StatelessWidget {
       ),
       child: uploads.isEmpty
           ? Center(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
                   vertical: 16.0,
                   horizontal: 16.0,
