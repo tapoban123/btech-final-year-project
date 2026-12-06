@@ -80,5 +80,35 @@ void main() {
       expect(find.text('DynamicDoc.pdf'), findsOneWidget);
       expect(find.text('PDF file path not found'), findsOneWidget);
     });
+
+    testWidgets('exposes configurable initialPage defaulting to 1',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                PdfPreviewer(
+                  filePath: null,
+                  title: 'DefaultPage.pdf',
+                ),
+                PdfPreviewer(
+                  filePath: null,
+                  title: 'JumpPage.pdf',
+                  initialPage: 7,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final previewers = tester
+          .widgetList<PdfPreviewer>(find.byType(PdfPreviewer))
+          .toList();
+      expect(previewers[0].initialPage, 1);
+      expect(previewers[1].initialPage, 7);
+    });
   });
 }

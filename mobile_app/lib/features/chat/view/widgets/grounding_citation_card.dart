@@ -20,14 +20,17 @@ class GroundingCitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (citations.isEmpty) return const SizedBox.shrink();
 
+    final countLabel =
+        citations.length == 1 ? '1 file' : '${citations.length} files';
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+      padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+          color: AppColors.outlineVariant.withValues(alpha: 0.6),
           width: 1.0,
         ),
       ),
@@ -38,25 +41,47 @@ class GroundingCitationCard extends StatelessWidget {
             children: [
               const Icon(
                 Icons.menu_book_outlined,
-                size: 14,
-                color: AppColors.outline,
+                size: 15,
+                color: AppColors.primaryContainer,
               ),
               const SizedBox(width: 6),
               Text(
-                'Sources:',
-                style: AppTypography.labelSm.copyWith(
-                  color: AppColors.outline,
+                'Sources',
+                style: AppTypography.labelMd.copyWith(
+                  color: AppColors.primaryContainer,
                   fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8.0,
+                  vertical: 2.0,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Text(
+                  countLabel,
+                  style: AppTypography.labelSm.copyWith(
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8.0,
-            runSpacing: 6.0,
+          const SizedBox(height: 10),
+          Column(
             children: [
-              for (final citation in citations) _buildCitationTag(citation),
+              for (var i = 0; i < citations.length; i++) ...[
+                _buildCitationRow(citations[i]),
+                if (i < citations.length - 1) const SizedBox(height: 8),
+              ],
             ],
           ),
         ],
@@ -64,62 +89,110 @@ class GroundingCitationCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCitationTag(CitationItem citation) {
+  Widget _buildCitationRow(CitationItem citation) {
     final hasUrl = (citation.url?.trim().isNotEmpty ?? false) ||
         (citation.transcriptionUrl?.trim().isNotEmpty ?? false);
-    final iconData = _iconForType(citation.type);
-    final iconColor = _iconColorForType(citation.type);
+    final formattedRef = citation.formattedReference;
+    final typeLabel = _labelForType(citation.type);
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onCitationTap != null
             ? () => onCitationTap!(citation)
             : onInspectTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5.0),
-          constraints: const BoxConstraints(maxWidth: 260),
+          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 9.0),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: hasUrl
-                  ? AppColors.secondary.withValues(alpha: 0.45)
-                  : AppColors.outlineVariant,
+                  ? AppColors.secondary.withValues(alpha: 0.28)
+                  : AppColors.outlineVariant.withValues(alpha: 0.7),
               width: 1,
             ),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(iconData, size: 13, color: iconColor),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  citation.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.primaryContainer,
-                    fontWeight: FontWeight.w500,
-                  ),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: _badgeBgForType(citation.type),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  _iconForType(citation.type),
+                  size: 17,
+                  color: _iconColorForType(citation.type),
                 ),
               ),
-              if (citation.reference.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Text(
-                  '(${citation.reference})',
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.secondary,
-                    fontWeight: FontWeight.w600,
-                  ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      citation.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          typeLabel,
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.textMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (formattedRef.isNotEmpty) ...[
+                          Text(
+                            '•',
+                            style: AppTypography.labelSm.copyWith(
+                              color: AppColors.outline,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6.0,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.secondary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              formattedRef,
+                              style: AppTypography.labelSm.copyWith(
+                                color: AppColors.secondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-              const SizedBox(width: 5),
+              ),
+              const SizedBox(width: 8),
               Icon(
                 Icons.open_in_new,
-                size: 12,
+                size: 15,
                 color: hasUrl ? AppColors.secondary : AppColors.outline,
               ),
             ],
@@ -127,6 +200,32 @@ class GroundingCitationCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _labelForType(DocumentType type) {
+    switch (type) {
+      case DocumentType.pdf:
+        return 'PDF';
+      case DocumentType.image:
+        return 'Image';
+      case DocumentType.audio:
+        return 'Audio';
+      case DocumentType.docx:
+        return 'Document';
+    }
+  }
+
+  Color _badgeBgForType(DocumentType type) {
+    switch (type) {
+      case DocumentType.pdf:
+        return AppColors.pdfBg;
+      case DocumentType.image:
+        return AppColors.imageBg;
+      case DocumentType.audio:
+        return AppColors.audioBg;
+      case DocumentType.docx:
+        return AppColors.docBg;
+    }
   }
 
   IconData _iconForType(DocumentType type) {
@@ -147,10 +246,11 @@ class GroundingCitationCard extends StatelessWidget {
       case DocumentType.audio:
         return AppColors.secondary;
       case DocumentType.image:
-        return AppColors.secondary;
+        return AppColors.primary;
       case DocumentType.docx:
-      case DocumentType.pdf:
         return AppColors.primaryContainer;
+      case DocumentType.pdf:
+        return AppColors.error;
     }
   }
 }

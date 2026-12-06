@@ -107,6 +107,13 @@ void main() {
               page: 12,
               snippet: 'Additional findings',
             ),
+            QueryCitationModel(
+              documentId: 'doc_2',
+              documentName: 'cat-image.jpg',
+              page: 1,
+              snippet: 'Tabby coat pattern',
+              mimeType: 'image/jpeg',
+            ),
           ],
           documents: [
             DocumentMetadataModel(
@@ -136,10 +143,16 @@ void main() {
       expect(response.synthesisPoints, isEmpty);
       expect(response.citations.length, 2);
       expect(response.citations.first.title, 'Audit.pdf');
-      expect(response.citations.first.reference, 'p.10, 12');
+      expect(response.citations.first.pages, [10, 12]);
+      expect(response.citations.first.targetPage, 10);
+      expect(response.citations.first.reference, 'Pages 10, 12');
+      expect(response.citations.first.formattedReference, 'Pages 10, 12');
       expect(response.citations.first.url, 'https://cdn.example.com/Audit.pdf');
       expect(response.citations.first.type, DocumentType.pdf);
       expect(response.citations[1].title, 'cat-image.jpg');
+      expect(response.citations[1].pages, isEmpty);
+      expect(response.citations[1].reference, isEmpty);
+      expect(response.citations[1].formattedReference, isEmpty);
       expect(response.citations[1].url, 'https://cdn.example.com/cat-image.jpg');
       expect(response.citations[1].type, DocumentType.image);
     });

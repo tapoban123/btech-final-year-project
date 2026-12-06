@@ -7,11 +7,13 @@ import '../../theme/app_typography.dart';
 class PdfPreviewer extends StatefulWidget {
   final String? filePath;
   final String title;
+  final int initialPage;
 
   const PdfPreviewer({
     super.key,
     required this.filePath,
     required this.title,
+    this.initialPage = 1,
   });
 
   @override
@@ -42,6 +44,16 @@ class _PdfPreviewerState extends State<PdfPreviewer> {
       _currentPage = 1;
       _pageCount = 0;
       _initPdf();
+    } else if (widget.initialPage != oldWidget.initialPage &&
+        _pdfController != null &&
+        _pageCount > 0) {
+      final targetPage = widget.initialPage.clamp(1, _pageCount);
+      _pdfController!.animateToPage(
+        targetPage,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      setState(() => _currentPage = targetPage);
     }
   }
 
@@ -57,15 +69,23 @@ class _PdfPreviewerState extends State<PdfPreviewer> {
     }
 
     try {
-      final docFuture = PdfDocument.openFile(widget.filePath!);
-      _pdfController = PdfController(document: docFuture);
-      final doc = await docFuture;
-      if (mounted) {
-        setState(() {
-          _pageCount = doc.pagesCount;
-          _isLoading = false;
-        });
+      final doc = await PdfDocument.openFile(widget.filePath!);
+      if (!mounted) {
+        await doc.close();
+        return;
       }
+      final totalPages = doc.pagesCount;
+      final targetPage =
+          totalPages > 0 ? widget.initialPage.clamp(1, totalPages) : 1;
+      _pdfController = PdfController(
+        document: Future.value(doc),
+        initialPage: targetPage,
+      );
+      setState(() {
+        _pageCount = totalPages;
+        _currentPage = targetPage;
+        _isLoading = false;
+      });
     } catch (e) {
       if (mounted) {
         setState(() {

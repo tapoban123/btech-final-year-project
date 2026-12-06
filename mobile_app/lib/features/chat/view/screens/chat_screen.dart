@@ -269,6 +269,7 @@ class _ChatScreenState extends State<ChatScreen> {
         title: citation.title,
         type: citation.type,
         url: primaryUrl,
+        initialPage: citation.targetPage,
       );
       return;
     }

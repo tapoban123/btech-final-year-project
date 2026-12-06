@@ -19,8 +19,54 @@ void main() {
       expect(c1, equals(c2));
       expect(
         c1.props,
-        ['', 'File.pdf', 'p.4', DocumentType.pdf, null, null],
+        ['', 'File.pdf', 'p.4', const <int>[], DocumentType.pdf, null, null],
       );
+    });
+
+    test('CitationItem resolves targetPage and clean formattedReference', () {
+      const singlePdf = CitationItem(
+        title: 'Report.pdf',
+        reference: 'p.4',
+        pages: [4],
+        type: DocumentType.pdf,
+      );
+      const multiPdf = CitationItem(
+        title: 'Audit.pdf',
+        reference: 'p.10, 12',
+        pages: [10, 12],
+        type: DocumentType.pdf,
+      );
+      const historyPdf = CitationItem(
+        title: 'Legacy.pdf',
+        reference: 'p.7, 9',
+        type: DocumentType.pdf,
+      );
+      const imageCitation = CitationItem(
+        title: 'photo.jpg',
+        reference: 'page:1',
+        pages: [1],
+        type: DocumentType.image,
+      );
+      const sectionPdf = CitationItem(
+        title: 'Guide.pdf',
+        reference: 'Section 2',
+        type: DocumentType.pdf,
+      );
+
+      expect(singlePdf.targetPage, 4);
+      expect(singlePdf.formattedReference, 'Page 4');
+
+      expect(multiPdf.targetPage, 10);
+      expect(multiPdf.formattedReference, 'Pages 10, 12');
+
+      expect(historyPdf.targetPage, 7);
+      expect(historyPdf.formattedReference, 'Pages 7, 9');
+
+      expect(imageCitation.targetPage, 1);
+      expect(imageCitation.formattedReference, isEmpty);
+
+      expect(sectionPdf.targetPage, 1);
+      expect(sectionPdf.formattedReference, 'Section 2');
     });
 
     test('SynthesisPoint equality and props', () {

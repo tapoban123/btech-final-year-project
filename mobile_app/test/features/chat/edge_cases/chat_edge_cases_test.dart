@@ -9,6 +9,7 @@ import 'package:mobile_app/features/chat/repository/chat_repository.dart';
 import 'package:mobile_app/features/chat/repository/models/chat_message.dart';
 import 'package:mobile_app/features/chat/view/screens/chat_screen.dart';
 import 'package:mobile_app/features/chat/view/widgets/chat_input_bar.dart';
+import 'package:mobile_app/features/chat/view/widgets/grounding_citation_card.dart';
 import 'package:mobile_app/features/chat/view/widgets/prompt_chips_row.dart';
 import 'package:mobile_app/features/chat/view/widgets/rag_context_strip.dart';
 import 'package:mobile_app/features/dashboard/blocs/dashboard_bloc.dart';
@@ -101,13 +102,64 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('cat-image.jpg'), findsOneWidget);
+      final sourceCardTitle = find.descendant(
+        of: find.byType(GroundingCitationCard),
+        matching: find.text('cat-image.jpg'),
+      );
+      expect(sourceCardTitle, findsOneWidget);
 
-      await tester.tap(find.text('cat-image.jpg'));
+      await tester.tap(sourceCardTitle);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(FilePreviewScreen), findsOneWidget);
+    });
+
+    testWidgets(
+        'tapping multi-page PDF source opens FilePreviewScreen scrolled to the first matched page',
+        (tester) async {
+      when(() => mockRepository.getChatHistory()).thenAnswer((_) async => []);
+      when(() => mockRepository.getActiveContexts()).thenAnswer((_) async => []);
+      when(() => mockRepository.sendQuery(any(), any())).thenAnswer(
+        (_) async => const ChatMessage(
+          id: 'ai_pdf_resp',
+          sender: MessageSender.assistant,
+          content: 'Audit revenue summary [Audit_2025.pdf, p. 10].',
+          timestamp: 'Just now',
+          citations: [
+            CitationItem(
+              documentId: 'audit_1',
+              title: 'Audit_2025.pdf',
+              reference: 'Pages 10, 12',
+              pages: [10, 12],
+              type: DocumentType.pdf,
+              url: 'https://cdn.example.com/Audit_2025.pdf',
+            ),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField),
+        'Summarize revenue',
+      );
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Audit_2025.pdf'), findsOneWidget);
+      expect(find.text('Pages 10, 12'), findsOneWidget);
+
+      await tester.tap(find.text('Audit_2025.pdf'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final previewFinder = find.byType(FilePreviewScreen);
+      expect(previewFinder, findsOneWidget);
+      final previewScreen = tester.widget<FilePreviewScreen>(previewFinder);
+      expect(previewScreen.initialPage, 10);
     });
 
     testWidgets('empty input submission is ignored', (tester) async {

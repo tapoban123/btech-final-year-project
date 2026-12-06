@@ -17,6 +17,7 @@ class FilePreviewScreen extends StatefulWidget {
   final DocumentType type;
   final String? filePath;
   final String? url;
+  final int initialPage;
   final AudioPlayer? player;
   final DocumentCacheService? cacheService;
 
@@ -26,6 +27,7 @@ class FilePreviewScreen extends StatefulWidget {
     required this.type,
     this.filePath,
     this.url,
+    this.initialPage = 1,
     this.player,
     this.cacheService,
   });
@@ -37,6 +39,7 @@ class FilePreviewScreen extends StatefulWidget {
     required DocumentType type,
     String? filePath,
     String? url,
+    int initialPage = 1,
     AudioPlayer? player,
     DocumentCacheService? cacheService,
   }) {
@@ -47,6 +50,7 @@ class FilePreviewScreen extends StatefulWidget {
           type: type,
           filePath: filePath,
           url: url,
+          initialPage: initialPage,
           player: player,
           cacheService: cacheService,
         ),
@@ -61,6 +65,7 @@ class FilePreviewScreen extends StatefulWidget {
     required DocumentType type,
     String? filePath,
     String? url,
+    int initialPage = 1,
     AudioPlayer? player,
     DocumentCacheService? cacheService,
   }) {
@@ -70,6 +75,7 @@ class FilePreviewScreen extends StatefulWidget {
       type: type,
       filePath: filePath,
       url: url,
+      initialPage: initialPage,
       player: player,
       cacheService: cacheService,
     );
@@ -327,6 +333,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
         return PdfPreviewer(
           filePath: _resolvedFilePath,
           title: widget.title,
+          initialPage: widget.initialPage,
         );
     }
   }

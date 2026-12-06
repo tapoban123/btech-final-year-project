@@ -235,6 +235,32 @@ void main() {
           onProgress: any(named: 'onProgress')));
     });
 
+    testWidgets('passes initialPage through to PdfPreviewer', (tester) async {
+      final mockCache = MockDocumentCacheService();
+
+      when(() => mockCache.getCachedFilePath(any(),
+              filename: any(named: 'filename')))
+          .thenAnswer((_) async => '/cached/path/manual.pdf');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FilePreviewScreen(
+            title: 'Manual.pdf',
+            type: DocumentType.pdf,
+            url: 'https://cloudinary.com/manual.pdf',
+            initialPage: 14,
+            cacheService: mockCache,
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      final pdfPreviewer =
+          tester.widget<PdfPreviewer>(find.byType(PdfPreviewer));
+      expect(pdfPreviewer.initialPage, 14);
+    });
+
     testWidgets('shows error and retry button if remote download fails',
         (tester) async {
       final mockCache = MockDocumentCacheService();

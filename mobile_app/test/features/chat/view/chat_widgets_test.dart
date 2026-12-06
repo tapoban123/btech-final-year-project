@@ -170,9 +170,18 @@ void main() {
         ),
       );
 
-      expect(find.text('Sources:'), findsOneWidget);
-      expect(find.text('cat-image.jpg'), findsOneWidget);
-      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(find.text('Sources'), findsOneWidget);
+      final sourceTitleFinder = find.descendant(
+        of: find.byType(GroundingCitationCard),
+        matching: find.text('cat-image.jpg'),
+      );
+      expect(sourceTitleFinder, findsOneWidget);
+      expect(find.text('Image'), findsOneWidget);
+      expect(find.textContaining('p.1'), findsNothing);
+      expect(find.textContaining('p. 1'), findsNothing);
+      expect(find.textContaining('Page 1'), findsNothing);
+      expect(find.textContaining('['), findsNothing);
+      expect(find.byIcon(Icons.image_outlined), findsWidgets);
       expect(
         find.byWidgetPredicate(
           (w) =>
@@ -183,7 +192,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('cat-image.jpg'));
+      await tester.tap(sourceTitleFinder);
       expect(tappedCitation?.url, 'https://cdn.example.com/cat-image.jpg');
     });
 
@@ -239,13 +248,27 @@ void main() {
       expect(capturedParams?.sharePositionOrigin, isNotNull);
     });
 
-    testWidgets('GroundingCitationCard renders citation badge and title',
+    testWidgets(
+        'GroundingCitationCard renders redesigned citation card with clean page labels and hides image page:1',
         (tester) async {
       const citations = [
         CitationItem(
           title: 'Financial_Model.pdf',
-          reference: 'p.8',
+          reference: 'p.8, 12',
+          pages: [8, 12],
           type: DocumentType.pdf,
+          url: 'https://cdn.example.com/Financial_Model.pdf',
+        ),
+        CitationItem(
+          title: 'Single_Page.pdf',
+          reference: 'p.3',
+          type: DocumentType.pdf,
+        ),
+        CitationItem(
+          title: 'diagram.png',
+          reference: 'page:1',
+          pages: [1],
+          type: DocumentType.image,
         ),
       ];
 
@@ -257,10 +280,127 @@ void main() {
         ),
       );
 
-      expect(find.text('Sources:'), findsOneWidget);
+      expect(find.text('Sources'), findsOneWidget);
+      expect(find.text('3 files'), findsOneWidget);
       expect(find.text('Financial_Model.pdf'), findsOneWidget);
-      expect(find.text('(p.8)'), findsOneWidget);
-      expect(find.byIcon(Icons.open_in_new), findsOneWidget);
+      expect(find.text('Pages 8, 12'), findsOneWidget);
+      expect(find.text('Single_Page.pdf'), findsOneWidget);
+      expect(find.text('Page 3'), findsOneWidget);
+      expect(find.text('diagram.png'), findsOneWidget);
+      expect(find.text('Image'), findsOneWidget);
+      expect(find.textContaining('page:1'), findsNothing);
+      expect(find.textContaining('Page 1'), findsNothing);
+      expect(find.byIcon(Icons.open_in_new), findsNWidgets(3));
+    });
+
+    testWidgets(
+        'AssistantMessageBubble inline PDF citation resolves explicit inline page override via clean pill',
+        (tester) async {
+      CitationItem? tappedCitation;
+
+      const assistantMsg = ChatMessage(
+        id: 'a4',
+        sender: MessageSender.assistant,
+        content: 'Risk section details [2025_Audit.pdf, p. 12].',
+        timestamp: 'Just now',
+        citations: [
+          CitationItem(
+            documentId: 'audit_1',
+            title: '2025_Audit.pdf',
+            reference: 'Pages 10, 12',
+            pages: [10, 12],
+            type: DocumentType.pdf,
+            url: 'https://cdn.example.com/2025_Audit.pdf',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AssistantMessageBubble(
+              message: assistantMsg,
+              onCitationTap: (c) => tappedCitation = c,
+            ),
+          ),
+        ),
+      );
+
+      final pillFinder = find.text('2025_Audit.pdf · p. 12');
+      expect(pillFinder, findsOneWidget);
+      expect(find.textContaining('[2025_Audit.pdf'), findsNothing);
+
+      await tester.tap(pillFinder);
+      await tester.pump();
+
+      expect(tappedCitation?.title, '2025_Audit.pdf');
+      expect(tappedCitation?.targetPage, 12);
+    });
+
+    testWidgets(
+        'AssistantMessageBubble splits dense multi-sentence answer into clean paragraphs and renders clean inline citations',
+        (tester) async {
+      CitationItem? tappedCitation;
+
+      const assistantMsg = ChatMessage(
+        id: 'a5',
+        sender: MessageSender.assistant,
+        content:
+            'Based on the provided documents, the Transformer architecture introduced self-attention mechanisms that enable models to efficiently process relationships between tokens [synopsis.pdf, p. 13]. Additionally, transformer-based architectures have significantly influenced natural language processing, and large language models built upon them have enabled increasingly sophisticated semantic understanding and text generation capabilities [synopsis.pdf, p. 13].',
+        timestamp: 'Just now',
+        citations: [
+          CitationItem(
+            documentId: 'syn_1',
+            title: 'synopsis.pdf',
+            reference: 'Page 13',
+            pages: [13],
+            type: DocumentType.pdf,
+            url: 'https://cdn.example.com/synopsis.pdf',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AssistantMessageBubble(
+                message: assistantMsg,
+                onCitationTap: (c) => tappedCitation = c,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Dense prose was split into two separate paragraph blocks
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('Transformer architecture'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('transformer-based architectures'),
+        ),
+        findsOneWidget,
+      );
+
+      // Inline citation pills replace raw brackets and jump to page 13
+      final inlinePills = find.text('synopsis.pdf · p. 13');
+      expect(inlinePills, findsNWidgets(2));
+      expect(find.textContaining('[synopsis.pdf'), findsNothing);
+
+      await tester.tap(inlinePills.first);
+      await tester.pump();
+
+      expect(tappedCitation?.title, 'synopsis.pdf');
+      expect(tappedCitation?.targetPage, 13);
     });
 
     testWidgets('PromptChipsRow renders chips and triggers callback',

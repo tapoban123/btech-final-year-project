@@ -102,20 +102,26 @@ class ChatRepository implements IChatRepository {
       final key = doc.resolvedId.isNotEmpty ? doc.resolvedId : doc.filename;
       if (key.isEmpty || !addedKeys.add(key)) continue;
 
-      final source = sourcesByKey[key];
+      final source = sourcesByKey[key] ??
+          (doc.filename.isNotEmpty ? sourcesByKey[doc.filename] : null);
       final title = (doc.filename.isNotEmpty && doc.filename != 'Unknown')
           ? doc.filename
           : (source?.documentName.isNotEmpty == true
               ? source!.documentName
               : 'Document');
       final mime = _firstNonEmpty(doc.mimeType, source?.mimeType);
+      final docType = _inferDocType(mime ?? '', filename: title);
+      final rawPages = pagesByKey[key] ??
+          (doc.filename.isNotEmpty ? pagesByKey[doc.filename] : null);
+      final docPages = _sanitizePagesForType(rawPages, docType);
 
       citations.add(
         CitationItem(
           documentId: doc.resolvedId,
           title: title,
-          reference: _formatPagesReference(pagesByKey[key]),
-          type: _inferDocType(mime ?? '', filename: title),
+          reference: _formatPagesReference(docPages),
+          pages: docPages,
+          type: docType,
           url: _firstNonEmpty(doc.cloudinaryUrl, source?.cloudinaryUrl),
           transcriptionUrl:
               _firstNonEmpty(doc.transcriptionUrl, source?.transcriptionUrl),
@@ -132,13 +138,16 @@ class ChatRepository implements IChatRepository {
           ? source.documentName
           : (doc?.filename ?? 'Document');
       final mime = _firstNonEmpty(source.mimeType, doc?.mimeType);
+      final docType = _inferDocType(mime ?? '', filename: title);
+      final docPages = _sanitizePagesForType(pagesByKey[key], docType);
 
       citations.add(
         CitationItem(
           documentId: source.documentId,
           title: title,
-          reference: _formatPagesReference(pagesByKey[key]),
-          type: _inferDocType(mime ?? '', filename: title),
+          reference: _formatPagesReference(docPages),
+          pages: docPages,
+          type: docType,
           url: _firstNonEmpty(source.cloudinaryUrl, doc?.cloudinaryUrl),
           transcriptionUrl:
               _firstNonEmpty(source.transcriptionUrl, doc?.transcriptionUrl),
@@ -161,9 +170,17 @@ class ChatRepository implements IChatRepository {
     return null;
   }
 
-  String _formatPagesReference(List<int>? pages) {
-    if (pages == null || pages.isEmpty) return '';
-    return 'p.${pages.join(', ')}';
+  List<int> _sanitizePagesForType(List<int>? pages, DocumentType type) {
+    if (type == DocumentType.image || pages == null || pages.isEmpty) {
+      return const [];
+    }
+    return List<int>.unmodifiable(pages.where((p) => p > 0));
+  }
+
+  String _formatPagesReference(List<int> pages) {
+    if (pages.isEmpty) return '';
+    if (pages.length == 1) return 'Page ${pages.first}';
+    return 'Pages ${pages.join(', ')}';
   }
 
   DocumentType _inferDocType(String typeStr, {String filename = ''}) {
