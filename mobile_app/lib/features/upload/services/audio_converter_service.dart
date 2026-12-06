@@ -11,7 +11,7 @@ abstract class IAudioConverterService {
 
 class AudioConverterService implements IAudioConverterService {
   static const MethodChannel _defaultChannel =
-      MethodChannel('com.example.mobile_app/audio_converter');
+      MethodChannel('com.tapobanray.omnidocai/audio_converter');
 
   final MethodChannel _channel;
   final Future<Directory> Function() _tempDirProvider;

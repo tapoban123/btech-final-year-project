@@ -1,4 +1,4 @@
-package com.example.mobile_app
+package com.tapobanray.omnidocai
 
 import android.media.AudioFormat
 import android.media.MediaCodec

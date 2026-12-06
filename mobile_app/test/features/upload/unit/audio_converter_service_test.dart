@@ -51,7 +51,7 @@ Uint8List _buildMinimalPcmWav({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channelName = 'com.example.mobile_app/audio_converter_test';
+  const channelName = 'com.tapobanray.omnidocai/audio_converter_test';
   const channel = MethodChannel(channelName);
 
   late Directory tempDir;

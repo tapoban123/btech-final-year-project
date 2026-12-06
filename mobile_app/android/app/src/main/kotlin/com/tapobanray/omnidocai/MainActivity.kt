@@ -1,4 +1,4 @@
-package com.example.mobile_app
+package com.tapobanray.omnidocai
 
 import android.os.Handler
 import android.os.Looper
@@ -9,7 +9,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private const val AUDIO_CONVERTER_CHANNEL = "com.example.mobile_app/audio_converter"
+        private const val AUDIO_CONVERTER_CHANNEL = "com.tapobanray.omnidocai/audio_converter"
     }
 
     private val converterExecutor = Executors.newSingleThreadExecutor()

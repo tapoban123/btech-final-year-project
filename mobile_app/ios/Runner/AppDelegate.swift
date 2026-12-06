@@ -4,7 +4,7 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private let audioConverterChannelName = "com.example.mobile_app/audio_converter"
+  private let audioConverterChannelName = "com.tapobanray.omnidocai/audio_converter"
 
   override func application(
     _ application: UIApplication,
